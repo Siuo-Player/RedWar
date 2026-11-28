@@ -252,3 +252,35 @@ def test_matrix_validator_rejects_comparison_drift(monkeypatch):
 
     with pytest.raises(ValueError, match="comparison summary"):
         diagnostic.validate_matrix_payload(malformed)
+
+
+def test_each_colour_inverted_pair_requires_its_own_opening_seed(monkeypatch):
+    _install_fake_engine(monkeypatch)
+    with pytest.raises(ValueError, match="one unique opening seed per pair"):
+        diagnostic._play_series(
+            "challenger",
+            "baseline",
+            nodes=100,
+            games=4,
+            opening_seeds=(101,),
+            lifecycle_mode="fresh_per_game",
+            stage_sizes=(2, 2),
+        )
+
+
+def test_matrix_validator_rejects_wrong_stage_assignment(monkeypatch):
+    _install_fake_engine(monkeypatch)
+    payload = diagnostic.run_matrix(
+        "challenger",
+        "baseline",
+        nodes=100,
+        games=4,
+        opening_seeds=(101, 211),
+        stage_sizes=(2, 2),
+        seed=5,
+    )
+    malformed = copy.deepcopy(payload)
+    malformed["modes"]["persistent_per_stage"]["records"][2]["stage_index"] = 0
+
+    with pytest.raises(ValueError, match="invalid stage_index"):
+        diagnostic.validate_matrix_payload(malformed)
