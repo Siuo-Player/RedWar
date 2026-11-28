@@ -43,6 +43,10 @@ u_j = \rho u_{j-1} +
 \qquad \epsilon_j\sim\mathcal{N}(0,1).
 \]
 
+Here `rho` is the lag-one correlation of the **latent logit effects**, not the
+correlation of the observed binary game outcomes. Bernoulli sampling adds
+outcome noise, so the observed outcome correlation is generally smaller.
+
 At a stage boundary the process is restarted from its stationary marginal. The default stage sizes are:
 
 | Promotion games added | New pairs |
