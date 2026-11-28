@@ -35,6 +35,7 @@ Não usar resultados de workflows diagnósticos ou experimentais como se fossem 
 | `arena_experiments.yml` | Experiências A/B, protected holdout e datasets | Manual | Experimento | Não-authoritativo | Issue experimental com hipótese e holdout |
 | `historical_bridge_dispatch.yml` | Dispara exclusivamente o plano predeclarado #488 (100 jogos A/B) através de `arena_experiments.yml` | Push com branch e mensagem de commit exatas | Trigger one-shot com inputs fixos | Não-authoritativo; não altera promoção | Só a Issue #488 e o plano versionado correspondente |
 | `strength_calibration.yml` | Calibração A/A de strength | Manual ou push em branches `calibration/strength/**` | Pesquisa controlada | Não-authoritativo | Protocolo de calibração previamente definido |
+| `promotion_calibration.yml` | Calibração sintética do gate binário com dependência intra-par/AR(1), efeitos de cor e limite Monte Carlo | Manual (`workflow_dispatch`) | Pesquisa controlada | Não-authoritativo; não mede força real nem promove | Issue governante + protocolo congelado + orçamento e seeds fixos |
 | `lite_baseline_selection.yml` | Seleção do baseline Ares Lite | Manual | Experimento de seleção | Evidência de baseline; não substitui #372 | Issue de baseline com pares/replay checks fixos |
 | `lite_balance_development.yml` | Campanha Balance Lab de desenvolvimento | Manual | Experimento | Desenvolvimento, não holdout/promoção | Issue de balanceamento |
 | `lite_balance_matched_development.yml` | Campanha emparelhada de desenvolvimento | Manual | Experimento | Desenvolvimento, não holdout/promoção | Issue de balanceamento que exige cores/condições matched |
@@ -49,7 +50,7 @@ A execução semanal de CodeQL é deliberadamente mantida: é uma atividade de s
 
 ## O que é manual
 
-Arena, calibração, baseline selection, Balance Lab, NNUE training e Auto-Balancer são normalmente acionados manualmente (exceto o trigger de branch explicitamente predeclarado de `strength_calibration.yml`). `historical_bridge_dispatch.yml` é uma exceção one-shot restrita ao branch `run/historical-bridge-48dd4df-to-3826b3` e à mensagem de commit exata `dispatch predeclared historical bridge v1`; valida o plano #488 congelado e só então despacha `arena_experiments.yml` com 100 jogos/10.000 nós. O run resultante continua não-autoritativo. Esses workflows devem começar com uma Issue aberta que contenha objetivo, dependências, inputs congelados, orçamento, destino da evidência e critério de aceitação.
+Arena, calibração de strength/promoção, baseline selection, Balance Lab, NNUE training e Auto-Balancer são normalmente acionados manualmente (exceto o trigger de branch explicitamente predeclarado de `strength_calibration.yml`). `historical_bridge_dispatch.yml` é uma exceção one-shot restrita ao branch `run/historical-bridge-48dd4df-to-3826b3` e à mensagem de commit exata `dispatch predeclared historical bridge v1`; valida o plano #488 congelado e só então despacha `arena_experiments.yml` com 100 jogos/10.000 nós. O run resultante continua não-autoritativo. Esses workflows devem começar com uma Issue aberta que contenha objetivo, dependências, inputs congelados, orçamento, destino da evidência e critério de aceitação.
 
 ## Autoridade
 
@@ -57,7 +58,7 @@ Arena, calibração, baseline selection, Balance Lab, NNUE training e Auto-Balan
 - **Promoção strength-sensitive de Ares:** `ai_quality_gate.yml`.
 - **Segurança:** `codeql.yml`.
 - **Aceitação de produto Lite em Windows:** `lite_windows_acceptance.yml`.
-- **Arena diagnostics/experiments, calibration, Balance Lab, NNUE training e Auto-Balancer:** produzem evidência, nunca promoção automática.
+- **Arena diagnostics/experiments, calibration (incluindo `promotion_calibration.yml`), Balance Lab, NNUE training e Auto-Balancer:** produzem evidência, nunca promoção automática.
 
 Um resultado experimental positivo **não** fecha #372 nem substitui a cadeia `#370 → #371 → #372 → #373 → #374 → #375`.
 
