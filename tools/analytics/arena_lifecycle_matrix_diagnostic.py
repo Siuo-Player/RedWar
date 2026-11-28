@@ -274,8 +274,30 @@ def validate_matrix_payload(payload: dict[str, Any]) -> None:
             outcome = record.get("outcome")
             if outcome not in computed_totals:
                 raise ValueError(f"{mode} has an invalid outcome at game {index}")
-            if record.get("valid") is not (outcome != "invalid"):
+            valid = outcome != "invalid"
+            if record.get("valid") is not valid:
                 raise ValueError(f"{mode} has inconsistent validity at game {index}")
+            winner_side = record.get("winner_side")
+            if valid:
+                if record.get("termination_reason") != "game_over":
+                    raise ValueError(f"{mode} has a valid game without game_over at game {index}")
+                if winner_side not in ("white", "black"):
+                    raise ValueError(f"{mode} has a valid game without a winner at game {index}")
+                expected_outcome = (
+                    "challenger"
+                    if winner_side == expected_colour
+                    else "baseline"
+                )
+                if outcome != expected_outcome:
+                    raise ValueError(f"{mode} has a winner/outcome mismatch at game {index}")
+            elif record.get("termination_reason") == "game_over" and winner_side in ("white", "black"):
+                # The Arena validity contract requires game_over plus a declared winner;
+                # a record marked invalid despite both conditions would be inconsistent.
+                raise ValueError(f"{mode} marks a complete terminal result invalid at game {index}")
+            if type(record.get("plies")) is not int or record["plies"] < 0:
+                raise ValueError(f"{mode} has an invalid ply count at game {index}")
+            if not isinstance(record.get("final_rwen"), str) or not record["final_rwen"]:
+                raise ValueError(f"{mode} has no final state at game {index}")
             digest = record.get("action_trace_sha256")
             if (
                 not isinstance(digest, str)
@@ -316,8 +338,10 @@ def validate_matrix_payload(payload: dict[str, Any]) -> None:
                     )
 
     mode_order = payload.get("parameters", {}).get("mode_execution_order")
-    if mode_order is not None and (
-        not isinstance(mode_order, list) or set(mode_order) != set(LIFECYCLE_MODES)
+    if (
+        not isinstance(mode_order, list)
+        or len(mode_order) != len(LIFECYCLE_MODES)
+        or set(mode_order) != set(LIFECYCLE_MODES)
     ):
         raise ValueError("mode_execution_order must be a permutation of all lifecycle modes")
 
