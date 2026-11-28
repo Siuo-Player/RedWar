@@ -31,12 +31,13 @@ def test_calibration_is_deterministic_for_fixed_seed():
     assert first == second
 
 
-def test_null_false_accept_rate_is_controlled():
+def test_iid_null_false_accept_rate_is_only_a_quick_sanity_check():
     result = run_calibration(0.0, experiments=40, pairs=256, bootstrap_replicates=100, seed=23)
 
-    # Calibration sanity check only. This does not define a minimum practical Elo
-    # improvement: the production rule is simply lower_bound_elo > 0.
+    # Forty experiments do not establish a 5% type-I error rate. The upper
+    # confidence bound is reported explicitly by the expanded calibration harness.
     assert result.accept_rate <= 0.10
+    assert result.accept_rate_upper_95 > 0.05
     assert result.accept_count + result.reject_count + result.continue_count == result.experiments
 
 
