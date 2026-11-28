@@ -327,3 +327,85 @@ def test_all_generated_synthetic_moves_stay_inside_every_rectangular_board_edge(
                 0 <= target_row < 6 and 0 <= target_col < 10
                 for target_row, target_col in moves
             ), f"out-of-bounds move generated from {(row, col)}: {moves}"
+
+
+@pytest.mark.parametrize(
+    ("movement_type", "expected"),
+    [
+        (
+            "orthogonal",
+            {
+                (2, 4), (6, 4), (4, 2), (4, 6),
+                (1, 4), (7, 4), (4, 1), (4, 7),
+            },
+        ),
+        (
+            "diagonal",
+            {
+                (2, 2), (2, 6), (6, 2), (6, 6),
+                (1, 1), (1, 7), (7, 1), (7, 7),
+            },
+        ),
+        (
+            "adjacent",
+            {
+                (2, 2), (2, 4), (2, 6),
+                (4, 2),         (4, 6),
+                (6, 2), (6, 4), (6, 6),
+                (1, 1), (1, 4), (1, 7),
+                (4, 1),         (4, 7),
+                (7, 1), (7, 4), (7, 7),
+            },
+        ),
+    ],
+)
+def test_minimum_movement_range_applies_to_standard_geometries(
+    monkeypatch, movement_type: str, expected: set[tuple[int, int]]
+):
+    piece = _piece(
+        monkeypatch,
+        {
+            "movement": {
+                "type": movement_type,
+                "max_steps": 3,
+                "min_steps": 2,
+            }
+        },
+    )
+
+    assert set(piece.get_valid_moves(4, 4, _board())) == expected
+
+
+def test_minimum_movement_range_applies_to_forward_cone(monkeypatch):
+    piece = _piece(
+        monkeypatch,
+        {
+            "forward_dir_by_team": True,
+            "movement": {
+                "type": "forward_cone",
+                "max_steps": 3,
+                "min_steps": 2,
+                "deltas": [[1, -1], [1, 0], [1, 1]],
+            },
+        },
+        "pretas",
+    )
+
+    assert set(piece.get_valid_moves(4, 4, _board())) == {
+        (6, 2), (6, 4), (6, 6),
+        (7, 1), (7, 4), (7, 7),
+    }
+
+
+def test_minimum_movement_range_greater_than_maximum_is_rejected(monkeypatch):
+    with pytest.raises(RuntimeError, match="min_steps"):
+        _piece(
+            monkeypatch,
+            {
+                "movement": {
+                    "type": "orthogonal",
+                    "max_steps": 2,
+                    "min_steps": 3,
+                }
+            },
+        )
