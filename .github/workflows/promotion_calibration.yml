@@ -116,6 +116,15 @@ jobs:
               raise SystemExit("pair_ar1_rho must be finite and in [0,1)")
           if not math.isfinite(colour):
               raise SystemExit("challenger_white_advantage_elo must be finite")
+          experiments = int(os.environ["EXPERIMENTS"])
+          bootstrap_replicates = int(os.environ["BOOTSTRAP_REPLICATES"])
+          delta_cells = len(os.environ["DELTAS"].split())
+          work_units = experiments * bootstrap_replicates * delta_cells
+          if work_units > 1000000:
+              raise SystemExit(
+                  f"calibration budget too large: {work_units} bootstrap draws; "
+                  "launcher limit is 1,000,000 (reduce experiments, replicates or delta cells)"
+              )
           PY
 
       - name: Run dependence-aware synthetic calibration
