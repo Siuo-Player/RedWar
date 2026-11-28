@@ -270,13 +270,6 @@ def test_stunned_synthetic_hero_cannot_generate_component_actions(monkeypatch):
     assert piece.get_valid_attacks(4, 4, _board()) == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Target contract: movement min_steps must exclude nearer empty squares; "
-        "DataPiece currently compiles but ignores this bound."
-    ),
-)
 def test_sliding_movement_respects_configured_minimum_range(monkeypatch):
     piece = _piece(
         monkeypatch,
@@ -296,13 +289,6 @@ def test_sliding_movement_respects_configured_minimum_range(monkeypatch):
     assert (4, 4) in moves
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Target contract from HEROES_SCHEMA.md: invalid movement ranges must "
-        "fail fast instead of silently compiling to an empty vector set."
-    ),
-)
 def test_invalid_movement_range_is_rejected_during_hero_construction(monkeypatch):
     with pytest.raises((TypeError, ValueError, RuntimeError)):
         _piece(
