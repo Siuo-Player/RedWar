@@ -163,3 +163,89 @@ def test_multitier_3sigma_promotion_gate():
     assert 1.45 <= ratio <= 1.60
     assert multitier["ci_3sigma"][0] < multitier["ci_95"][0]
     assert multitier["ci_3sigma"][1] > multitier["ci_95"][1]
+
+
+@pytest.mark.parametrize("invalid_game_number", [1, 2])
+def test_hypothesis_duel_rejects_invalid_games_instead_of_counting_draws(
+    monkeypatch, invalid_game_number: int
+):
+    from ai.ares_hypothesis_testing import InvalidArenaGameError
+
+    hypothesis = Hypothesis(
+        id="H-TEST-INVALID-ARENA",
+        title="Invalid Arena result must not become a draw",
+        bottleneck="Result integrity",
+        proposed_heuristic="Reject invalid game records",
+        baseline_version="v1",
+        candidate_version="v2",
+    )
+    calls = []
+
+    def fake_run_headless_match(*args, **kwargs):
+        calls.append(kwargs)
+        if len(calls) == invalid_game_number:
+            return {
+                "valid": False,
+                "winner": None,
+                "termination_reason": "max_plies_reached",
+                "failure_reason": "max_plies_reached",
+                "plies": 10000,
+            }
+        return {
+            "valid": True,
+            "winner": "Brancas venceu",
+            "termination_reason": "game_over",
+            "failure_reason": None,
+            "plies": 12,
+        }
+
+    monkeypatch.setattr(
+        "ai.ares_hypothesis_testing.run_headless_match",
+        fake_run_headless_match,
+    )
+
+    tester = AresHypothesisTester(SPRTConfig(elo0=0.0, elo1=5.0))
+    with pytest.raises(InvalidArenaGameError, match="not draws"):
+        tester.run_hypothesis_duel(
+            hypothesis=hypothesis,
+            challenger_bot=object(),
+            baseline_bot=object(),
+            num_pairs=1,
+            opening_seeds=[7],
+            early_stopping=False,
+        )
+
+    assert len(calls) == invalid_game_number
+
+
+def test_hypothesis_duel_rejects_valid_flag_without_a_declared_winner(monkeypatch):
+    from ai.ares_hypothesis_testing import InvalidArenaGameError
+
+    hypothesis = Hypothesis(
+        id="H-TEST-MISSING-WINNER",
+        title="Missing winner must not become a draw",
+        bottleneck="Result integrity",
+        proposed_heuristic="Require explicit winner",
+        baseline_version="v1",
+        candidate_version="v2",
+    )
+    monkeypatch.setattr(
+        "ai.ares_hypothesis_testing.run_headless_match",
+        lambda *args, **kwargs: {
+            "valid": True,
+            "winner": "Bloqueio",
+            "termination_reason": "game_over",
+            "plies": 4,
+        },
+    )
+
+    tester = AresHypothesisTester(SPRTConfig(elo0=0.0, elo1=5.0))
+    with pytest.raises(InvalidArenaGameError, match="no declared winner side"):
+        tester.run_hypothesis_duel(
+            hypothesis=hypothesis,
+            challenger_bot=object(),
+            baseline_bot=object(),
+            num_pairs=1,
+            opening_seeds=[7],
+            early_stopping=False,
+        )
