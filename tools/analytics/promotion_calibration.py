@@ -9,13 +9,18 @@ import argparse
 from collections import Counter
 from dataclasses import dataclass
 import json
-from math import isfinite
+from math import exp, isfinite, log, log10, sqrt
 import random
 from pathlib import Path
 from typing import Iterable
 
 from tools.analytics.promotion_gate import evaluate_sequential_promotion
 from tools.analytics.strength_statistics import PairedGame, PROMOTION_STAGES
+
+DEFAULT_STAGE_PAIR_COUNTS = tuple(
+    (stage - previous) // 2
+    for previous, stage in zip((0, *PROMOTION_STAGES[:-1]), PROMOTION_STAGES)
+)
 
 
 @dataclass(frozen=True)
@@ -30,13 +35,93 @@ class CalibrationResult:
     continue_count: int
     accept_rate: float
     reject_rate: float
+    accept_rate_upper_95: float
     mean_stopping_games: float
     stopping_games: tuple[tuple[int, int], ...]
+    pair_logit_sd: float
+    pair_ar1_rho: float
+    challenger_white_advantage_elo: float
+    stage_pair_counts: tuple[int, ...]
 
     @property
     def false_accept_or_power(self) -> float:
         return self.accept_rate
 
+
+
+
+
+def _logistic(log_odds: float) -> float:
+    """Numerically stable logistic transform."""
+    if log_odds >= 0.0:
+        return 1.0 / (1.0 + exp(-log_odds))
+    odds = exp(log_odds)
+    return odds / (1.0 + odds)
+
+
+def _normalise_stage_pair_counts(
+    pairs: int,
+    stage_pair_counts: tuple[int, ...] | None,
+) -> tuple[int, ...]:
+    if pairs <= 0:
+        raise ValueError("pairs must be positive")
+    if stage_pair_counts is None:
+        if pairs == sum(DEFAULT_STAGE_PAIR_COUNTS):
+            return DEFAULT_STAGE_PAIR_COUNTS
+        return (pairs,)
+    counts = tuple(stage_pair_counts)
+    if (
+        not counts
+        or any(type(count) is not int or count <= 0 for count in counts)
+        or sum(counts) != pairs
+    ):
+        raise ValueError("stage_pair_counts must be positive integers summing to pairs")
+    return counts
+
+
+def _binomial_cdf(successes: int, trials: int, probability: float) -> float:
+    """P[X <= successes] for X~Binomial(trials, probability)."""
+    if successes < 0:
+        return 0.0
+    if successes >= trials:
+        return 1.0
+    if probability <= 0.0:
+        return 1.0
+    if probability >= 1.0:
+        return 0.0
+    term = (1.0 - probability) ** trials
+    total = term
+    ratio = probability / (1.0 - probability)
+    for index in range(1, successes + 1):
+        term *= ((trials - index + 1) / index) * ratio
+        total += term
+    return min(1.0, total)
+
+
+def binomial_upper_confidence_bound(
+    successes: int,
+    trials: int,
+    *,
+    confidence: float = 0.95,
+) -> float:
+    """One-sided Clopper-Pearson upper bound for a binomial event rate."""
+    if trials <= 0:
+        raise ValueError("trials must be positive")
+    if type(successes) is not int or not 0 <= successes <= trials:
+        raise ValueError("successes must be an integer between zero and trials")
+    if not 0.0 < confidence < 1.0:
+        raise ValueError("confidence must be between zero and one")
+    if successes == trials:
+        return 1.0
+    alpha = 1.0 - confidence
+    lower, upper = 0.0, 1.0
+    for _ in range(80):
+        midpoint = (lower + upper) / 2.0
+        if _binomial_cdf(successes, trials, midpoint) > alpha:
+            lower = midpoint
+        else:
+            upper = midpoint
+    return upper
 
 def challenger_probability(delta_elo: float) -> float:
     """Convert a Bradley-Terry Elo-equivalent difference into win probability."""
