@@ -150,14 +150,16 @@ class BehaviorCompiler:
         out = []
         for vector in vecs:
             if len(vector) < 3:
-                continue
+                raise RuntimeError(f"Behavior vector must contain at least three values: {vector!r}")
             dr, dc, max_steps = vector[:3]
-            if max_steps < 1:
-                continue
+            if int(max_steps) < 1:
+                raise RuntimeError(f"Behavior vector max_steps must be >= 1: {vector!r}")
             current_min = int(vector[3]) if len(vector) >= 4 else int(min_steps)
             current_ghost = bool(vector[4]) if len(vector) >= 5 else bool(ghost)
-            if current_min < 1 or current_min > max_steps:
-                continue
+            if current_min < 1 or current_min > int(max_steps):
+                raise RuntimeError(
+                    f"Behavior vector min_steps must be between 1 and max_steps: {vector!r}"
+                )
             out.append((int(dr), int(dc), int(max_steps), current_min, current_ghost))
         return out
 
@@ -187,27 +189,54 @@ class BehaviorCompiler:
             if not isinstance(mv, dict):
                 raise RuntimeError(f"Movement behavior for {name!r} must be an object")
             kind = mv.get("type")
-            steps = int(mv.get("max_steps", 1) or 1)
+            try:
+                steps = int(mv.get("max_steps", 1))
+            except (TypeError, ValueError) as exc:
+                raise RuntimeError(
+                    f"Movement max_steps for {name!r} must be a positive integer"
+                ) from exc
+            if steps < 1:
+                raise RuntimeError(
+                    f"Movement max_steps for {name!r} must be >= 1, got {steps}"
+                )
+            try:
+                move_min_steps = int(mv.get("min_steps", 1))
+            except (TypeError, ValueError) as exc:
+                raise RuntimeError(
+                    f"Movement min_steps for {name!r} must be a positive integer"
+                ) from exc
+            if move_min_steps < 1:
+                raise RuntimeError(
+                    f"Movement min_steps for {name!r} must be >= 1, got {move_min_steps}"
+                )
             ghost = bool(mv.get("ghost_move", False))
             forward_by_team = bool(mv.get("forward_dir_by_team", shared_forward))
 
             if kind == "orthogonal":
-                vecs = BehaviorCompiler._normalize(BehaviorCompiler._orthogonal(steps), 1, ghost)
+                vecs = BehaviorCompiler._normalize(
+                    BehaviorCompiler._orthogonal(steps), move_min_steps, ghost
+                )
                 move_base_white = move_base_black = vecs
             elif kind == "diagonal":
-                vecs = BehaviorCompiler._normalize(BehaviorCompiler._diagonal(steps), 1, ghost)
+                vecs = BehaviorCompiler._normalize(
+                    BehaviorCompiler._diagonal(steps), move_min_steps, ghost
+                )
                 move_base_white = move_base_black = vecs
             elif kind in ("adjacent", "adj"):
-                vecs = BehaviorCompiler._normalize(BehaviorCompiler._adjacent(steps), 1, ghost)
+                vecs = BehaviorCompiler._normalize(
+                    BehaviorCompiler._adjacent(steps), move_min_steps, ghost
+                )
                 move_base_white = move_base_black = vecs
             elif kind == "knight":
-                vecs = BehaviorCompiler._normalize(BehaviorCompiler._knight(), 1, ghost)
+                vecs = BehaviorCompiler._normalize(
+                    BehaviorCompiler._knight(), move_min_steps, ghost
+                )
                 move_base_white = move_base_black = vecs
             elif kind == "ray":
                 dirs = mv.get("dirs") or mv.get("deltas")
                 if dirs:
                     raw = [(int(dr), int(dc), max_range) for dr, dc in dirs]
-                    vecs = BehaviorCompiler._normalize(raw, int(mv.get("min_steps", 1)), ghost)
+                    vecs = BehaviorCompiler._normalize(raw, move_min_steps, ghost)
                     move_base_white = move_base_black = vecs
             elif kind == "none":
                 move_base_white = move_base_black = []
@@ -216,14 +245,20 @@ class BehaviorCompiler:
                 black_raw = [(int(dr), int(dc), steps) for dr, dc in deltas]
                 if forward_by_team:
                     white_raw = [(-int(dr), int(dc), steps) for dr, dc in deltas]
-                    move_base_white = BehaviorCompiler._normalize(white_raw, 1, ghost)
-                    move_base_black = BehaviorCompiler._normalize(black_raw, 1, ghost)
+                    move_base_white = BehaviorCompiler._normalize(
+                        white_raw, move_min_steps, ghost
+                    )
+                    move_base_black = BehaviorCompiler._normalize(
+                        black_raw, move_min_steps, ghost
+                    )
                 else:
-                    vecs = BehaviorCompiler._normalize(black_raw, 1, ghost)
+                    vecs = BehaviorCompiler._normalize(
+                        black_raw, move_min_steps, ghost
+                    )
                     move_base_white = move_base_black = vecs
             elif "deltas" in mv:
                 raw = [(int(d[0]), int(d[1]), steps) for d in mv.get("deltas", []) if len(d) >= 2]
-                vecs = BehaviorCompiler._normalize(raw, 1, ghost)
+                vecs = BehaviorCompiler._normalize(raw, move_min_steps, ghost)
                 move_base_white = move_base_black = vecs
             else:
                 raise RuntimeError(f"Unknown movement type {kind!r} for hero {name!r}")
@@ -329,7 +364,8 @@ class DataPiece(Piece):
                 if tile_effects and tile_effects[nr][nc] and tile_effects[nr][nc].get("type") == "ice":
                     break
                 if board[nr][nc] is None:
-                    moves.append((nr, nc))
+                    if step >= _min_steps:
+                        moves.append((nr, nc))
                 elif not ghost:
                     break
         return moves
