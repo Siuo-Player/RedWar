@@ -1,7 +1,11 @@
 name = "redwar"
 version = "0.1.0"
-defaultTargets = ["RedWarInvariants"]
+defaultTargets = ["RedWarInvariants", "redwar-oracle"]
 
 [[lean_lib]]
 name = "RedWarInvariants"
 srcDir = "specs"
+
+[[lean_exe]]
+name = "redwar-oracle"
+root = "RedWarOracle"
