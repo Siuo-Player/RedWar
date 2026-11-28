@@ -14,6 +14,32 @@ property-based tests that compare engine behavior against the model on the same
 inputs. Any later claim that production code is formally verified requires an
 explicit refinement relation between that implementation and this specification.
 
+## Runtime differential oracle
+
+`RedWarOracle.lean` exposes a small executable built as
+`.lake/build/bin/redwar-oracle`. It returns results from the formal model for
+the following contracts:
+
+- whether a unit with a given stun timer can act;
+- whether two teams are opponents;
+- whether an actor belongs to the active team;
+- whether a hit stuns or eliminates a defender based on the existing stun timer.
+
+`tests/test_lean_runtime_conformance.py` compares those outputs with the actual
+Python engine: `Piece.can_act`, `Piece.is_enemy`, action generation via
+`legal_actions`, and the `GameState.make_action(STUN)` transition.
+
+The normal `test_suite.yml` workflow builds the executable and sets
+`REDWAR_REQUIRE_LEAN_ORACLE=1`, so CI fails rather than silently skipping the
+differential checks when the binary is missing. Developers running pytest
+without building Lean may see these tests skipped locally.
+
+This is an initial conformance slice, not a proof of full engine refinement.
+It deliberately compares only rules whose engine semantics are currently
+unambiguous. More complex areas (spells, tile effects, terminal outcomes,
+draft validation and cross-language C++ behavior) need their own explicit
+contracts before being connected to this oracle.
+
 ## Current modeled contracts
 
 - team opposition is involutive;
