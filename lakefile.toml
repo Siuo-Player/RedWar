@@ -1,0 +1,7 @@
+name = "redwar-specs"
+version = "0.1.0"
+defaultTargets = ["RedWar"]
+
+[[lean_lib]]
+name = "RedWar"
+srcDir = "specs"
