@@ -16,7 +16,7 @@ from typing import Any
 
 
 SCHEMA_VERSION = 1
-VALID_STATUSES = {"passed", "failed", "skipped", "xfailed", "xpassed", "incomplete"}
+VALID_STATUSES = {"passed", "failed", "flaky", "skipped", "xfailed", "xpassed", "incomplete"}
 
 
 class BaselineError(ValueError):
