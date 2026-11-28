@@ -464,9 +464,13 @@ def test_playwright_hero_academy_catalogue_and_support_spells(web_and_ws_servers
     assert page.evaluate("isAcademyMode") is False
     options = page.locator("#heroSelect option")
     labels = [option.text_content() for option in options.all()]
-    assert any("Bone" in label and "não draftável" in label for label in labels)
-    assert any("Ghoul" in label and "não draftável" in label for label in labels)
-    assert any("StoneWall" in label and "não draftável" in label for label in labels)
+    non_draftable_ids = {
+        entry["id"] for entry in json.loads(
+            Path("tests/contracts/approved_hero_roster.json").read_text(encoding="utf-8")
+        )["entries"] if not entry["draftable"]
+    }
+    for unit_id in non_draftable_ids:
+        assert any(unit_id in label and "não draftável" in label for label in labels)
 
     page.click("#tabAcademy")
     assert page.evaluate("isAcademyMode") is True
