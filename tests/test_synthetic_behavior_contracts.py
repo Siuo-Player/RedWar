@@ -215,14 +215,13 @@ def test_synthetic_attack_respects_minimum_range_and_ghost_attack(
     )
     board = _board()
     board[4][4] = piece
-    board[4][2] = criar_peca_por_nome("Bone", "brancas")
-    board[4][3] = criar_peca_por_nome("Bone", "pretas")
+    board[4][5] = criar_peca_por_nome("Bone", "brancas")
+    board[4][6] = criar_peca_por_nome("Bone", "pretas")
 
     attacks = set(piece.get_valid_attacks(4, 4, board))
 
-    assert (4, 2) not in attacks
-    assert (4, 3) not in attacks
-    assert (4, 5) not in attacks  # empty square is not an attack target
+    assert (4, 5) not in attacks
+    assert (4, 6) in attacks
 
 
 def test_attack_geometry_declared_as_spell_does_not_leak_into_normal_attacks(
