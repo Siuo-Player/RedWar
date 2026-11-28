@@ -333,6 +333,8 @@ def result_to_dict(result: CalibrationResult) -> dict[str, object]:
         "delta_elo": result.delta_elo,
         "experiments": result.experiments,
         "bootstrap_replicates": result.bootstrap_replicates,
+        "production_bootstrap_replicates": 2000,
+        "matches_production_bootstrap_budget": result.bootstrap_replicates == 2000,
         "accept_count": result.accept_count,
         "reject_count": result.reject_count,
         "continue_count": result.continue_count,
