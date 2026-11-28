@@ -112,13 +112,6 @@ theorem second_stun_eliminates
 def isValidDraft (budget : Nat) (costs : List Nat) : Prop :=
   costs.sum ≤ budget
 
-theorem valid_draft_respects_budget
-    (budget : Nat)
-    (costs : List Nat)
-    (h_valid : isValidDraft budget costs) :
-    costs.sum ≤ budget :=
-  h_valid
-
 theorem valid_draft_remains_valid_with_larger_budget
     (budget largerBudget : Nat)
     (costs : List Nat)
@@ -157,18 +150,18 @@ theorem paired_result_is_order_independent
 theorem paired_draw_iff_split_result
     (firstGame secondGame : GameResult) :
     classifyPair firstGame secondGame = .Draw ↔ firstGame ≠ secondGame := by
-  cases firstGame <;> cases secondGame <;> rfl
+  cases firstGame <;> cases secondGame <;> simp [classifyPair]
 
 theorem paired_victory_iff_two_wins
     (firstGame secondGame : GameResult) :
     classifyPair firstGame secondGame = .Victory ↔
       firstGame = .Win ∧ secondGame = .Win := by
-  cases firstGame <;> cases secondGame <;> rfl
+  cases firstGame <;> cases secondGame <;> simp [classifyPair]
 
 theorem paired_defeat_iff_two_losses
     (firstGame secondGame : GameResult) :
     classifyPair firstGame secondGame = .Defeat ↔
       firstGame = .Loss ∧ secondGame = .Loss := by
-  cases firstGame <;> cases secondGame <;> rfl
+  cases firstGame <;> cases secondGame <;> simp [classifyPair]
 
 end RedWar
