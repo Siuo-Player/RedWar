@@ -35,7 +35,6 @@ from tools.analytics.arena_lifecycle_tt_isolation_diagnostic import (
 from tools.analytics.arena_tournament import (
     _winner_side,
     run_headless_match,
-    select_opening_seed,
 )
 from tools.analytics.opening_book import PROMOTION_OPENING_SEEDS
 
@@ -102,13 +101,19 @@ def _play_series(
         raise ValueError("games must be a positive even integer")
     if sum(stage_sizes) != games or any(size <= 0 or size % 2 for size in stage_sizes):
         raise ValueError("stage_sizes must partition games into positive even stages")
-    if not opening_seeds:
-        raise ValueError("opening_seeds must not be empty")
+    if len(opening_seeds) < games // 2:
+        raise ValueError(
+            f"need at least one unique opening seed per pair: "
+            f"{games // 2} pairs, {len(opening_seeds)} seeds"
+        )
 
     stage_starts: set[int] = set()
+    stage_by_game: dict[int, int] = {}
     cursor = 0
-    for size in stage_sizes:
+    for stage_index, size in enumerate(stage_sizes):
         stage_starts.add(cursor)
+        for game_index in range(cursor, cursor + size):
+            stage_by_game[game_index] = stage_index
         cursor += size
 
     active_pair: tuple[CppEngineBot, CppEngineBot] | None = None
@@ -137,9 +142,9 @@ def _play_series(
                 active_pair = create_pair()
 
             challenger, baseline = active_pair
-            opening_index = (game_index // 2) % len(opening_seeds)
-            opening_seed = select_opening_seed(game_index, opening_seeds)
             pair_id = game_index // 2
+            opening_index = pair_id
+            opening_seed = opening_seeds[opening_index]
 
             if game_index % 2 == 0:
                 challenger_colour = "white"
@@ -164,6 +169,7 @@ def _play_series(
                 {
                     "game_index": game_index,
                     "pair_id": pair_id,
+                    "stage_index": stage_by_game[game_index],
                     "opening_index": opening_index,
                     "seed": opening_seed,
                     "challenger_color": challenger_colour,
@@ -262,9 +268,18 @@ def validate_matrix_payload(payload: dict[str, Any]) -> None:
                 raise ValueError(f"{mode} has an invalid or duplicate game_index")
             expected_colour = "white" if index % 2 == 0 else "black"
             expected_pair = index // 2
-            expected_opening_index = expected_pair % len(seeds)
+            expected_opening_index = expected_pair
+            stage_cursor = 0
+            expected_stage_index = None
+            for stage_index, stage_size in enumerate(stage_sizes):
+                if stage_cursor <= index < stage_cursor + stage_size:
+                    expected_stage_index = stage_index
+                    break
+                stage_cursor += stage_size
             if record.get("pair_id") != expected_pair:
                 raise ValueError(f"{mode} has an invalid pair_id at game {index}")
+            if record.get("stage_index") != expected_stage_index:
+                raise ValueError(f"{mode} has an invalid stage_index at game {index}")
             if record.get("challenger_color") != expected_colour:
                 raise ValueError(f"{mode} has an invalid colour assignment at game {index}")
             if record.get("opening_index") != expected_opening_index:
@@ -331,7 +346,7 @@ def validate_matrix_payload(payload: dict[str, Any]) -> None:
         if set(candidate) != set(reference):
             raise ValueError(f"{mode} has a different game-index schedule")
         for index in reference:
-            for field in ("pair_id", "opening_index", "seed", "challenger_color"):
+            for field in ("pair_id", "stage_index", "opening_index", "seed", "challenger_color"):
                 if candidate[index][field] != reference[index][field]:
                     raise ValueError(
                         f"{mode} schedule differs from fresh_per_game at game {index}: {field}"
