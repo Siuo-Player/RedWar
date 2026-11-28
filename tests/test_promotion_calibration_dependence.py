@@ -123,3 +123,34 @@ def test_challenger_probability_matches_binary_bradley_terry():
     assert challenger_probability(0.0) == pytest.approx(0.5)
     assert challenger_probability(400.0) == pytest.approx(10.0 / 11.0)
     assert challenger_probability(-400.0) == pytest.approx(1.0 / 11.0)
+
+
+def test_ar1_pair_effects_have_positive_lag_one_dependence_within_stage():
+    import random
+    from tools.analytics.promotion_calibration import _generate_pair_logit_effects
+
+    stage_sizes = (48, 48, 64, 96)
+    effects = _generate_pair_logit_effects(
+        random.Random(113), stage_sizes, pair_logit_sd=1.0, pair_ar1_rho=0.8
+    )
+    within_stage_pairs = []
+    offset = 0
+    for stage_size in stage_sizes:
+        within_stage_pairs.extend(
+            (effects[index], effects[index + 1])
+            for index in range(offset, offset + stage_size - 1)
+        )
+        offset += stage_size
+
+    left = [pair[0] for pair in within_stage_pairs]
+    right = [pair[1] for pair in within_stage_pairs]
+    mean_left = sum(left) / len(left)
+    mean_right = sum(right) / len(right)
+    covariance = sum(
+        (a - mean_left) * (b - mean_right) for a, b in zip(left, right)
+    ) / len(left)
+    variance_left = sum((value - mean_left) ** 2 for value in left) / len(left)
+    variance_right = sum((value - mean_right) ** 2 for value in right) / len(right)
+    observed_rho = covariance / (variance_left * variance_right) ** 0.5
+
+    assert observed_rho > 0.60
