@@ -24,7 +24,7 @@ Não usar resultados de workflows diagnósticos ou experimentais como se fossem 
 
 | Workflow | Objetivo | Trigger | Tipo | Autoridade / gate | Quem deve chamar |
 |---|---|---|---|---|---|
-| `test_suite.yml` | Testes funcionais, regressões e contratos Python/C++ | PR, push de branches não-`main`, manual | CI automático | Required/general correctness | Toda alteração de código |
+| `test_suite.yml` | Testes funcionais, regressões e contratos Python/C++, incluindo comparação diferencial inicial Lean→Python | PR, push de branches não-`main`, manual | CI automático | Required/general correctness; compila o oracle Lean antes dos testes | Toda alteração de código |
 | `lean_specs.yml` | Compila o modelo Lean, verifica as provas, executa `leanchecker` e audita axiomas | PR/push-`main` quando mudam specs/configuração Lean, manual | Verificação formal automática | Validade interna da especificação Lean; não prova por si só a conformidade Python/C++ | Alterações em `specs/**`, `lakefile.toml` ou `lean-toolchain` |
 | `deploy_web.yml` | Deploy automatizado do cliente Web para o GitHub Pages | Push em `main` (`deploy/web/**`) ou manual | Deploy | Publicação estática de frontend | CI automático e manual |
 | `deploy_wiki.yml` | Sincronização e publicação da documentação no GitHub Wiki | Push em `main` (`wiki/**`) ou manual | Deploy | Publicação de documentação Wiki | CI automático e manual |
