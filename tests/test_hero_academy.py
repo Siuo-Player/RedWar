@@ -106,16 +106,17 @@ def test_every_academy_solution_is_legal_in_the_canonical_engine():
         )
 
 
-def test_python_academy_loads_the_same_approved_catalogue():
+def test_python_academy_loads_every_approved_roster_entry():
     academy = HeroAcademy()
     lessons = academy.list_lessons()
-    expected_ids = {
-        entry["id"].lower() for entry in _roster_manifest()["entries"]
-    }
+    roster = _roster_manifest()["entries"]
+    expected_ids = {entry["id"].lower() for entry in roster}
 
     assert {lesson.hero_id for lesson in lessons} == expected_ids
-    assert academy.get_lesson("stonewall").draftable is False
-    assert academy.get_lesson("stonewall").unit_category == "obstacle"
+    for contract in roster:
+        lesson = academy.get_lesson(contract["id"].lower())
+        assert lesson.draftable is contract["draftable"]
+        assert lesson.unit_category == contract["category"]
 
 
 def test_solution_verification_checks_action_type_not_only_coordinates():
