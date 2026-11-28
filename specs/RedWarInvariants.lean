@@ -81,6 +81,18 @@ theorem no_friendly_target
   have h_same : target.team = actor.team := h_ally.symm
   simp [isLegalTarget, h_same]
 
+/-- Team-only enemy relation, matching the engine's Piece.is_enemy contract. -/
+def isEnemy (actorTeam targetTeam : Team) : Bool :=
+  decide (actorTeam ≠ targetTeam)
+
+theorem same_team_is_not_enemy (team : Team) :
+    isEnemy team team = false := by
+  simp [isEnemy]
+
+theorem opposing_teams_are_enemies (team : Team) :
+    isEnemy team team.opponent = true := by
+  cases team <;> rfl
+
 /-- A unit with a positive stun timer cannot act. -/
 def canAct (stunTimer : Nat) : Bool :=
   stunTimer == 0
