@@ -66,8 +66,9 @@ theorem inactive_team_cannot_act
     mayAct activeTeam actorTeam = false := by
   simp [mayAct, h]
 
-/-- A target is attackable only when it is empty or belongs to the opposing team.
-    Whether an empty square is a valid movement destination is a separate rule. -/
+/-- A generic target square is valid when empty or occupied by an opposing unit.
+    Action-specific rules decide whether an empty square represents movement,
+    placement, or an invalid attack destination. -/
 def isLegalTarget (actor : Piece) (target : Option Piece) : Bool :=
   match target with
   | none => true
