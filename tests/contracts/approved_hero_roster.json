@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "roster_version": 1,
+  "description": "Approved identity and category contract for the RedWar roster. Mechanics and gameplay parameters remain owned by engine/heroes_config.json.",
+  "entries": [
+    {
+      "id": "Bone",
+      "draftable": false,
+      "category": "summoned_unit"
+    },
+    {
+      "id": "Ghoul",
+      "draftable": false,
+      "category": "summoned_unit"
+    },
+    {
+      "id": "Obelisk",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Phantom",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Sentry",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "FrostMage",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Lich",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "BoneLord",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Ranger",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Templar",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Berserker",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Pyromancer",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Dragoon",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Nightshade",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Cleric",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Trickster",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Geomancer",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "StoneWall",
+      "draftable": false,
+      "category": "obstacle"
+    },
+    {
+      "id": "Inquisitor",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Paladin",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Shadowblade",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Stormcaller",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Hookmaster",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Timekeeper",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Valkyrie",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Arcanist",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Duelist",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Warden",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Illusionist",
+      "draftable": true,
+      "category": "hero"
+    },
+    {
+      "id": "Marksman",
+      "draftable": true,
+      "category": "hero"
+    }
+  ]
+}
