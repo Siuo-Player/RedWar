@@ -121,3 +121,17 @@ These values are illustrative stress parameters, not estimated RedWar engine par
 - The model does not yet include non-stationary drift, opening-specific heterogeneity, seed families, or outcome-dependent game invalidity.
 - The Clopper-Pearson interval assumes the outer calibration experiments are independent. Each experiment therefore uses a distinct simulation seed.
 - The current bootstrap resamples whole pairs but not contiguous blocks of pairs. If serial dependence across pairs is plausible, this may understate uncertainty; the calibration stress is designed to expose that limitation, not conceal it.
+
+## Random-stream provenance
+
+Each outer experiment uses separate deterministic random streams for synthetic
+outcomes and bootstrap resampling. For base seed `s` and experiment index
+`i` (zero-based):
+
+- simulation outcomes use `s + 2i`;
+- bootstrap resampling uses `s + 2i + 1`.
+
+Different strength-grid cells reserve non-overlapping seed blocks based on the
+experiment count. The output records the base seed and seed policy. This avoids
+using the same initial pseudo-random sequence for both data generation and
+resampling.
