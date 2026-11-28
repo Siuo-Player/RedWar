@@ -157,7 +157,7 @@ A suite funcional utiliza uma **baseline progressiva de testes aprovados** (*reg
 Para cada contexto de CI (atualmente `ubuntu-latest-py3.12`), comparam-se os identificadores estáveis dos testes Pytest e dos casos nomeados nos runners C++ autónomos com a última baseline promovida:
 
 - Todos os testes que estavam como `PASS` na baseline anterior têm de terminar novamente como `PASS` real.
-- Um teste protegido que falhe, seja ignorado, passe a `xfail/xpass`, fique incompleto ou desapareça bloqueia a aprovação.
+- Um teste protegido que falhe, seja ignorado, fique `flaky`, passe a `xfail/xpass`, fique incompleto ou desapareça bloqueia a aprovação. Uma tentativa falhada/repetida seguida de sucesso não conta como PASS.
 - Um teste que ainda não pertence à baseline pode falhar sem bloquear a verificação de regressões. Continua visível no artefacto de comparação como lacuna ainda não protegida.
 - Todos os testes ainda não protegidos que passem são acrescentados à próxima baseline. Depois da promoção numa execução bem-sucedida de `main`, ficam protegidos nas alterações seguintes.
 - Um teste que falhava e passa pela primeira vez é automaticamente acrescentado à próxima baseline.
