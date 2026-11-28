@@ -12,6 +12,7 @@ on:
           - process_lifecycle
           - tt_isolation
           - both
+          - lifecycle_matrix
       games:
         description: 'Even number of paired games for each diagnostic'
         required: false
@@ -21,6 +22,16 @@ on:
         description: 'Matched Ares node budget per move'
         required: false
         default: '250000'
+        type: string
+      stage_sizes:
+        description: 'Even game counts per persistent-process stage (must sum to games)'
+        required: false
+        default: '8,8,8,8'
+        type: string
+      matrix_seed:
+        description: 'Seed used only to randomize lifecycle-mode execution order'
+        required: false
+        default: '0'
         type: string
 
 permissions:
@@ -92,6 +103,38 @@ jobs:
         with:
           name: redwar-arena-lifecycle-diagnostic-${{ github.run_id }}
           path: data/arena/lifecycle/lifecycle-diagnostic-${{ github.run_id }}.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Run factorial lifecycle matrix diagnostic
+        if: inputs.mode == 'lifecycle_matrix'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p data/arena/lifecycle
+          python tools/analytics/arena_lifecycle_matrix_diagnostic.py \
+            --challenger-engine "$GITHUB_WORKSPACE/ai/cpp_engine/engine" \
+            --baseline-engine "$GITHUB_WORKSPACE/ai/cpp_engine/engine" \
+            --nodes "${{ inputs.nodes }}" \
+            --games "${{ inputs.games }}" \
+            --stage-sizes "${{ inputs.stage_sizes }}" \
+            --seed "${{ inputs.matrix_seed }}" \
+            --output data/arena/lifecycle/lifecycle-matrix-${{ github.run_id }}.json
+
+      - name: Validate factorial lifecycle matrix artifact
+        if: inputs.mode == 'lifecycle_matrix'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/analytics/arena_lifecycle_matrix_diagnostic.py --help >/dev/null
+          python -c "import json; from pathlib import Path; from tools.analytics.arena_lifecycle_matrix_diagnostic import validate_matrix_payload; validate_matrix_payload(json.loads(Path('data/arena/lifecycle/lifecycle-matrix-${{ github.run_id }}.json').read_text(encoding='utf-8')))"
+
+      - name: Upload factorial lifecycle matrix artifact
+        if: inputs.mode == 'lifecycle_matrix'
+        uses: actions/upload-artifact@v7
+        with:
+          name: redwar-arena-lifecycle-matrix-${{ github.run_id }}
+          path: data/arena/lifecycle/lifecycle-matrix-${{ github.run_id }}.json
           if-no-files-found: error
           retention-days: 30
 
