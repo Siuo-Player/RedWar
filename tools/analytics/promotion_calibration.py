@@ -9,7 +9,7 @@ import argparse
 from collections import Counter
 from dataclasses import dataclass
 import json
-from math import exp, isfinite, log, log10, sqrt
+from math import exp, isfinite, log, sqrt
 import random
 from pathlib import Path
 from typing import Iterable
@@ -305,6 +305,9 @@ def run_calibration_grid(
     stage_pair_counts: tuple[int, ...] | None = None,
 ) -> tuple[CalibrationResult, ...]:
     """Evaluate a fixed synthetic strength grid under one dependence scenario."""
+    deltas = tuple(deltas_elo)
+    if not deltas:
+        raise ValueError("at least one delta_elo value is required")
     return tuple(
         run_calibration(
             delta,
@@ -317,7 +320,7 @@ def run_calibration_grid(
             challenger_white_advantage_elo=challenger_white_advantage_elo,
             stage_pair_counts=stage_pair_counts,
         )
-        for index, delta in enumerate(deltas_elo)
+        for index, delta in enumerate(deltas)
     )
 
 
