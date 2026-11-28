@@ -331,20 +331,37 @@ def main() -> int:
     parser.add_argument("--pairs", type=int, default=256)
     parser.add_argument("--bootstrap-replicates", type=int, default=250)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--pair-logit-sd", type=float, default=0.0)
+    parser.add_argument("--pair-ar1-rho", type=float, default=0.0)
+    parser.add_argument("--challenger-white-advantage-elo", type=float, default=0.0)
+    parser.add_argument("--stage-pair-counts", type=int, nargs="+")
     parser.add_argument("--output", type=str)
     args = parser.parse_args()
 
-    results = run_calibration_grid(
-        args.deltas,
-        experiments=args.experiments,
-        pairs=args.pairs,
-        bootstrap_replicates=args.bootstrap_replicates,
-        seed=args.seed,
-    )
+    try:
+        results = run_calibration_grid(
+            args.deltas,
+            experiments=args.experiments,
+            pairs=args.pairs,
+            bootstrap_replicates=args.bootstrap_replicates,
+            seed=args.seed,
+            pair_logit_sd=args.pair_logit_sd,
+            pair_ar1_rho=args.pair_ar1_rho,
+            challenger_white_advantage_elo=args.challenger_white_advantage_elo,
+            stage_pair_counts=tuple(args.stage_pair_counts) if args.stage_pair_counts else None,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
     payload = {
         "method": "synthetic-binary-paired-promotion-gate-calibration",
         "warning": "synthetic calibration is not Arena strength evidence",
-        "promotion_stages": list(PROMOTION_STAGES),
+        "promotion_stages_games": list(PROMOTION_STAGES),
+        "stage_pair_counts": list(results[0].stage_pair_counts),
+        "dependence_model": {
+            "pair_logit_sd": args.pair_logit_sd,
+            "pair_ar1_rho": args.pair_ar1_rho,
+            "challenger_white_advantage_elo": args.challenger_white_advantage_elo,
+        },
         "seed": args.seed,
         "experiments": args.experiments,
         "pairs": args.pairs,
