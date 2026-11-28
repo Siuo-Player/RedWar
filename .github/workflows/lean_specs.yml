@@ -1,0 +1,39 @@
+name: RedWar Formal Specifications
+
+on:
+  pull_request:
+    paths:
+      - "specs/**"
+      - "lakefile.toml"
+      - "lean-toolchain"
+      - ".github/workflows/lean_specs.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "specs/**"
+      - "lakefile.toml"
+      - "lean-toolchain"
+      - ".github/workflows/lean_specs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: redwar-lean-specs-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Type-check formal specifications
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Lean and build specifications
+        uses: leanprover/lean-action@v1
+        with:
+          build: true
