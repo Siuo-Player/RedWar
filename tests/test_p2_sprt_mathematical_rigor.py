@@ -45,8 +45,10 @@ def test_tier_0_screening_prohibits_champion_promotion():
             self.nome = name
 
         def play(self, gs):
-            moves = gs.get_legal_actions()
-            return moves[0] if moves else None
+            from engine.legal_actions import legal_actions, to_legacy_dict
+
+            moves = legal_actions(gs)
+            return to_legacy_dict(moves[0]) if moves else None
 
     result = tester.run_hypothesis_duel(
         hypothesis=hypo,
