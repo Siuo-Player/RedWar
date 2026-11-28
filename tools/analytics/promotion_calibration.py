@@ -42,6 +42,7 @@ class CalibrationResult:
     pair_ar1_rho: float
     challenger_white_advantage_elo: float
     stage_pair_counts: tuple[int, ...]
+    seed: int
 
     @property
     def false_accept_or_power(self) -> float:
@@ -236,11 +237,14 @@ def run_calibration(
     normalised_stages = _normalise_stage_pair_counts(pairs, stage_pair_counts)
     decisions = []
     for experiment_index in range(experiments):
-        experiment_seed = seed + experiment_index
+        # Use separate deterministic streams for simulated outcomes and bootstrap
+        # resampling; reusing the same numeric seed couples the two procedures.
+        simulation_seed = seed + experiment_index * 2
+        bootstrap_seed = simulation_seed + 1
         games = simulate_paired_games(
             delta_elo,
             pairs=pairs,
-            seed=experiment_seed,
+            seed=simulation_seed,
             pair_logit_sd=pair_logit_sd,
             pair_ar1_rho=pair_ar1_rho,
             challenger_white_advantage_elo=challenger_white_advantage_elo,
@@ -250,7 +254,7 @@ def run_calibration(
             evaluate_sequential_promotion(
                 games,
                 bootstrap_replicates=bootstrap_replicates,
-                bootstrap_seed=experiment_seed,
+                bootstrap_seed=bootstrap_seed,
             )
         )
 
@@ -284,6 +288,7 @@ def run_calibration(
         pair_ar1_rho=pair_ar1_rho,
         challenger_white_advantage_elo=challenger_white_advantage_elo,
         stage_pair_counts=normalised_stages,
+        seed=seed,
     )
 
 
@@ -306,7 +311,7 @@ def run_calibration_grid(
             experiments=experiments,
             pairs=pairs,
             bootstrap_replicates=bootstrap_replicates,
-            seed=seed + index * 100_000,
+            seed=seed + index * experiments * 2,
             pair_logit_sd=pair_logit_sd,
             pair_ar1_rho=pair_ar1_rho,
             challenger_white_advantage_elo=challenger_white_advantage_elo,
@@ -337,6 +342,8 @@ def result_to_dict(result: CalibrationResult) -> dict[str, object]:
         "pair_ar1_rho": result.pair_ar1_rho,
         "challenger_white_advantage_elo": result.challenger_white_advantage_elo,
         "stage_pair_counts": list(result.stage_pair_counts),
+        "base_seed": result.seed,
+        "seed_policy": "simulation=base+2*i; bootstrap=base+2*i+1",
     }
 
 
