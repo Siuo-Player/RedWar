@@ -17,6 +17,19 @@ def test_expensive_balance_and_nnue_workflows_are_manual_only():
     assert not (WORKFLOWS / "nnue_nightly.yml").exists()
 
 
+def test_promotion_calibration_workflow_is_manual_and_requires_governance():
+    workflow = (WORKFLOWS / "promotion_calibration.yml").read_text(encoding="utf-8")
+
+    assert "workflow_dispatch:" in workflow
+    assert "schedule:" not in workflow
+    assert "push:" not in workflow
+    assert "pull_request:" not in workflow
+    assert "governing_issue:" in workflow
+    assert "protocol_ref:" in workflow
+    assert "promotion-calibration-" in workflow
+    assert "not Arena strength evidence or promotion" in workflow
+
+
 def test_security_schedule_remains_separate_from_experiment_schedules():
     codeql = (WORKFLOWS / "codeql.yml").read_text(encoding="utf-8")
     assert "schedule:" in codeql
