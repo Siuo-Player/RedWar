@@ -70,6 +70,31 @@ class HypothesisTestResult:
         return asdict(self)
 
 
+class InvalidArenaGameError(RuntimeError):
+    """Raised when an invalid or incomplete game cannot enter a strength sample."""
+
+
+def _validated_winner_side(game: dict[str, Any], pair_index: int, game_number: int) -> str:
+    """Require the Arena's declared-valid result contract before scoring a game."""
+    if not isinstance(game, dict) or game.get("valid") is not True:
+        termination = game.get("termination_reason", "unknown") if isinstance(game, dict) else "malformed_result"
+        failure = game.get("failure_reason") if isinstance(game, dict) else None
+        detail = f", failure_reason={failure!r}" if failure else ""
+        raise InvalidArenaGameError(
+            f"Invalid Arena result in pair {pair_index + 1}, game {game_number}: "
+            f"termination_reason={termination!r}{detail}. "
+            "Invalid or incomplete games are not draws and cannot enter the SPRT sample."
+        )
+
+    winner_side = _winner_side(game.get("winner"))
+    if winner_side not in ("white", "black"):
+        raise InvalidArenaGameError(
+            f"Valid Arena result in pair {pair_index + 1}, game {game_number} "
+            "has no declared winner side; refusing to score it as a draw."
+        )
+    return winner_side
+
+
 class AresHypothesisTester:
     """Orchestrates scientific hypothesis duels between Ares candidate and baseline."""
 
@@ -108,47 +133,41 @@ class AresHypothesisTester:
 
             # Game 1: Challenger as White, Baseline as Black
             g1 = run_headless_match(challenger_bot, baseline_bot, opening_index=pair_idx, opening_seed=seed)
-            w1 = _winner_side(g1["winner"])
+            w1 = _validated_winner_side(g1, pair_idx, 1)
             if w1 == "white":
                 g1_challenger = 1
                 g1_baseline = 0
-            elif w1 == "black":
-                g1_challenger = 0
-                g1_baseline = 1
             else:
                 g1_challenger = 0
-                g1_baseline = 0
+                g1_baseline = 1
 
             # Game 2: Baseline as White, Challenger as Black (Mirrored color inversion)
             g2 = run_headless_match(baseline_bot, challenger_bot, opening_index=pair_idx, opening_seed=seed)
-            w2 = _winner_side(g2["winner"])
+            w2 = _validated_winner_side(g2, pair_idx, 2)
             if w2 == "black":
                 g2_challenger = 1
                 g2_baseline = 0
-            elif w2 == "white":
-                g2_challenger = 0
-                g2_baseline = 1
             else:
                 g2_challenger = 0
-                g2_baseline = 0
+                g2_baseline = 1
 
             pair_c_wins = g1_challenger + g2_challenger
             pair_b_wins = g1_baseline + g2_baseline
-            pair_draws = 2 - (pair_c_wins + pair_b_wins)
-
+            # Both games were required to have a declared winner above. The
+            # paired result can be a split (one win each), but no individual
+            # game draw exists in the RedWar ruleset.
             challenger_total_wins += pair_c_wins
             baseline_total_wins += pair_b_wins
-            draws_total += pair_draws
 
-            # Update SPRT tracker
-            status = tracker.add_result(win=pair_c_wins, loss=pair_b_wins, draw=pair_draws)
+            # Update SPRT tracker with two decisive game outcomes only.
+            status = tracker.add_result(win=pair_c_wins, loss=pair_b_wins, draw=0)
 
             pair_record = {
                 "pair_index": pair_idx,
                 "seed": seed,
                 "game1": {"challenger_color": "white", "winner": w1, "plies": g1.get("plies", 0)},
                 "game2": {"challenger_color": "black", "winner": w2, "plies": g2.get("plies", 0)},
-                "challenger_pair_score": pair_c_wins + 0.5 * pair_draws,
+                "challenger_pair_score": pair_c_wins,
                 "current_llr": round(tracker.llr, 3),
                 "current_elo": tracker.estimate_elo()[0],
             }
