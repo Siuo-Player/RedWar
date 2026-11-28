@@ -198,3 +198,57 @@ def test_matrix_validator_rejects_invalid_games_marked_as_valid(monkeypatch):
 
     with pytest.raises(ValueError, match="inconsistent validity"):
         diagnostic.validate_matrix_payload(malformed)
+
+
+def test_matrix_validator_rejects_duplicate_opening_seeds(monkeypatch):
+    _install_fake_engine(monkeypatch)
+    payload = diagnostic.run_matrix(
+        "challenger",
+        "baseline",
+        nodes=100,
+        games=4,
+        opening_seeds=(101, 211),
+        stage_sizes=(2, 2),
+        seed=5,
+    )
+    malformed = copy.deepcopy(payload)
+    malformed["parameters"]["opening_seeds"] = [101, 101]
+
+    with pytest.raises(ValueError, match="unique non-negative"):
+        diagnostic.validate_matrix_payload(malformed)
+
+
+def test_matrix_validator_rejects_colour_summary_mismatch(monkeypatch):
+    _install_fake_engine(monkeypatch)
+    payload = diagnostic.run_matrix(
+        "challenger",
+        "baseline",
+        nodes=100,
+        games=4,
+        opening_seeds=(101, 211),
+        stage_sizes=(2, 2),
+        seed=5,
+    )
+    malformed = copy.deepcopy(payload)
+    malformed["modes"]["persistent_entire_run"]["challenger_outcomes_by_colour"]["white"]["baseline"] += 1
+
+    with pytest.raises(ValueError, match="challenger_outcomes_by_colour disagrees"):
+        diagnostic.validate_matrix_payload(malformed)
+
+
+def test_matrix_validator_rejects_comparison_drift(monkeypatch):
+    _install_fake_engine(monkeypatch)
+    payload = diagnostic.run_matrix(
+        "challenger",
+        "baseline",
+        nodes=100,
+        games=4,
+        opening_seeds=(101, 211),
+        stage_sizes=(2, 2),
+        seed=5,
+    )
+    malformed = copy.deepcopy(payload)
+    malformed["comparisons"]["persistent_entire_run"]["matched_game_count"] = 0
+
+    with pytest.raises(ValueError, match="comparison summary"):
+        diagnostic.validate_matrix_payload(malformed)
