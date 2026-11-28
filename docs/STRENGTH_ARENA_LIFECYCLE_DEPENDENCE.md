@@ -33,7 +33,7 @@ The repository's historical evidence ledger and issue #617 record that the teste
 | `persistent_per_stage` | new pair at each stage boundary | no reset within a stage | current promotion-collector lifecycle |
 | `persistent_entire_run` | one pair for the entire run | no reset | maximum process/TT carry-over |
 
-The mode execution order is randomized from a recorded seed to reduce fixed-order bias. Stage boundaries must fall between complete colour-inverted pairs. The output preserves raw per-game records, action-trace digests, mode order, process policy, and matched comparisons against the fresh-per-game reference.
+The mode execution order is randomized from a recorded seed to reduce fixed-order bias. Stage boundaries must fall between complete colour-inverted pairs. Every pair receives its own unique opening seed (no seed reuse across pairs), and the output records each pair's stage identity. Raw per-game records, action-trace digests, mode order, process policy, and matched comparisons against the fresh-per-game reference are preserved.
 
 The diagnostic is manual and produces **observational evidence only**. It does not feed the promotion gate and cannot authorize a strength decision.
 
