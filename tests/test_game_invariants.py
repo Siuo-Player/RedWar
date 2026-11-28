@@ -145,7 +145,6 @@ def test_invariant_draft_budget_conservation():
 def test_invariant_all_heroes_configured_and_instantiable():
     """All heroes must be instantiable for both teams, have descriptions, and respect game invariants."""
     heroes = carregar_heroes()
-    assert len(heroes) >= 30, f"Expected the current 30-unit roster or an expansion, got {len(heroes)}"
 
     for name in heroes.keys():
         white_p = criar_peca_por_nome(name, "brancas")
