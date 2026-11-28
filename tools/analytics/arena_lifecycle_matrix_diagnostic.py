@@ -289,12 +289,18 @@ def validate_matrix_payload(payload: dict[str, Any]) -> None:
                     )
 
     comparisons = payload.get("comparisons")
-    if not isinstance(comparisons, dict) or set(comparisons) != {
+    expected_comparison_modes = {
         "persistent_clearhash_per_game",
         "persistent_per_stage",
         "persistent_entire_run",
-    }:
+    }
+    if not isinstance(comparisons, dict) or set(comparisons) != expected_comparison_modes:
         raise ValueError("comparisons must contain all persistent-vs-fresh contrasts")
+    reference_series = modes["fresh_per_game"]
+    for mode in expected_comparison_modes:
+        expected_comparison = compare_modes(modes[mode], reference_series)
+        if comparisons[mode] != expected_comparison:
+            raise ValueError(f"comparison summary for {mode} disagrees with raw records")
 
 
 def run_matrix(
