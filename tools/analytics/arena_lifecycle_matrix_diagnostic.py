@@ -224,8 +224,9 @@ def validate_matrix_payload(payload: dict[str, Any]) -> None:
         not isinstance(seeds, list)
         or not seeds
         or any(type(seed) is not int or seed < 0 for seed in seeds)
+        or len(set(seeds)) != len(seeds)
     ):
-        raise ValueError("opening_seeds must be a non-empty list of non-negative integers")
+        raise ValueError("opening_seeds must be a non-empty list of unique non-negative integers")
 
     modes = payload.get("modes")
     if not isinstance(modes, dict) or set(modes) != set(LIFECYCLE_MODES):
@@ -289,6 +290,17 @@ def validate_matrix_payload(payload: dict[str, Any]) -> None:
             raise ValueError(f"{mode} does not contain every game index")
         if computed_totals != totals:
             raise ValueError(f"{mode}.totals disagrees with raw records")
+        if series.get("valid_games") != games - computed_totals["invalid"]:
+            raise ValueError(f"{mode}.valid_games disagrees with raw records")
+
+        computed_colours = {
+            colour: {"challenger": 0, "baseline": 0, "invalid": 0}
+            for colour in ("white", "black")
+        }
+        for record in records:
+            computed_colours[record["challenger_color"]][record["outcome"]] += 1
+        if series.get("challenger_outcomes_by_colour") != computed_colours:
+            raise ValueError(f"{mode}.challenger_outcomes_by_colour disagrees with raw records")
         expected_records[mode] = by_index
 
     reference = expected_records["fresh_per_game"]
@@ -302,6 +314,12 @@ def validate_matrix_payload(payload: dict[str, Any]) -> None:
                     raise ValueError(
                         f"{mode} schedule differs from fresh_per_game at game {index}: {field}"
                     )
+
+    mode_order = payload.get("parameters", {}).get("mode_execution_order")
+    if mode_order is not None and (
+        not isinstance(mode_order, list) or set(mode_order) != set(LIFECYCLE_MODES)
+    ):
+        raise ValueError("mode_execution_order must be a permutation of all lifecycle modes")
 
     comparisons = payload.get("comparisons")
     expected_comparison_modes = {
