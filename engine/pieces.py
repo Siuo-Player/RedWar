@@ -187,7 +187,16 @@ class BehaviorCompiler:
             if not isinstance(mv, dict):
                 raise RuntimeError(f"Movement behavior for {name!r} must be an object")
             kind = mv.get("type")
-            steps = int(mv.get("max_steps", 1) or 1)
+            try:
+                steps = int(mv.get("max_steps", 1))
+            except (TypeError, ValueError) as exc:
+                raise RuntimeError(
+                    f"Movement max_steps for {name!r} must be a positive integer"
+                ) from exc
+            if steps < 1:
+                raise RuntimeError(
+                    f"Movement max_steps for {name!r} must be >= 1, got {steps}"
+                )
             ghost = bool(mv.get("ghost_move", False))
             forward_by_team = bool(mv.get("forward_dir_by_team", shared_forward))
 
@@ -329,7 +338,8 @@ class DataPiece(Piece):
                 if tile_effects and tile_effects[nr][nc] and tile_effects[nr][nc].get("type") == "ice":
                     break
                 if board[nr][nc] is None:
-                    moves.append((nr, nc))
+                    if step >= _min_steps:
+                        moves.append((nr, nc))
                 elif not ghost:
                     break
         return moves
