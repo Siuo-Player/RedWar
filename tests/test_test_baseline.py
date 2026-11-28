@@ -94,7 +94,7 @@ def test_a_previously_passing_test_regression_blocks_candidate():
     ]
 
 
-@pytest.mark.parametrize("status", ["skipped", "xfailed", "xpassed", "incomplete"])
+@pytest.mark.parametrize("status", ["skipped", "xfailed", "xpassed", "incomplete", "flaky"])
 def test_a_protected_test_must_still_be_a_real_pass(status: str):
     candidate, report = evaluate_documents(
         _baseline("tests/test_old.py::test_kept"),
@@ -292,6 +292,10 @@ def test_pytest_phase_classification_requires_setup_call_and_teardown():
         wasxfail=True,
     ) == "xpassed"
     assert classify_test_result({"setup": "passed", "call": "passed"}) == "incomplete"
+    assert classify_test_result(
+        {"setup": "passed", "call": "passed", "teardown": "passed"},
+        had_nonpassing_attempt=True,
+    ) == "flaky"
 
 
 
@@ -329,6 +333,71 @@ def test_result_recorder_writes_stable_node_ids_and_phase_outcomes(tmp_path: Pat
     assert document["collection_errors"] == []
     assert document["internal_errors"] == []
 
+
+
+
+@pytest.mark.parametrize("intermediate_outcome", ["failed", "rerun"])
+def test_result_recorder_does_not_erase_a_failed_or_retried_attempt(
+    tmp_path: Path, intermediate_outcome: str
+):
+    output = tmp_path / "pytest-results.json"
+    config = SimpleNamespace(getoption=lambda name: str(output))
+    recorder = _ResultRecorder(config)
+    nodeid = "tests/test_sample.py::test_flaky"
+
+    reports = [
+        ("setup", "passed"),
+        ("call", intermediate_outcome),
+        ("teardown", "passed"),
+        ("setup", "passed"),
+        ("call", "passed"),
+        ("teardown", "passed"),
+    ]
+    for phase, outcome in reports:
+        recorder.pytest_runtest_logreport(
+            SimpleNamespace(
+                nodeid=nodeid,
+                when=phase,
+                outcome=outcome,
+                wasxfail=None,
+            )
+        )
+
+    recorder.pytest_sessionfinish(SimpleNamespace(), 0)
+    document = json.loads(output.read_text(encoding="utf-8"))
+
+    assert document["results"] == [
+        {
+            "nodeid": nodeid,
+            "status": "flaky",
+            "phase_outcomes": {
+                "call": "passed",
+                "setup": "passed",
+                "teardown": "passed",
+            },
+        }
+    ]
+
+
+def test_unbaselined_flaky_test_is_reported_but_never_promoted():
+    candidate, report = evaluate_documents(
+        _baseline("tests/test_old.py::test_kept"),
+        [
+            _run(
+                ("tests/test_old.py::test_kept", "passed"),
+                ("tests/test_new.py::test_flaky", "flaky"),
+            )
+        ],
+        CONTEXT,
+        COMMIT,
+    )
+
+    assert report["ok"] is True
+    assert report["unbaselined_nonpasses"] == [
+        {"nodeid": "tests/test_new.py::test_flaky", "status": "flaky"}
+    ]
+    assert candidate is not None
+    assert candidate["passed_test_ids"] == ["tests/test_old.py::test_kept"]
 
 
 def test_cpp_smoke_results_are_split_into_individual_baseline_ids():
