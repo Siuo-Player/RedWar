@@ -116,6 +116,8 @@ def test_calibration_records_dependence_model_and_stage_schedule():
     assert payload["pair_ar1_rho"] == 0.7
     assert payload["challenger_white_advantage_elo"] == 25.0
     assert payload["stage_pair_counts"] == [48, 48, 64, 96]
+    assert payload["production_bootstrap_replicates"] == 2000
+    assert payload["matches_production_bootstrap_budget"] is False
     assert 0.0 <= payload["accept_rate_upper_95"] <= 1.0
 
 
