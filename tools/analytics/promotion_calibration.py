@@ -166,8 +166,8 @@ def simulate_paired_games(
         latent_pair_effect = (
             rng.gauss(0.0, pair_logit_sd) if pair_logit_sd > 0.0 else 0.0
         )
-        for _ in range(stage_pair_count):
-            if pair_index > 0 and pair_ar1_rho > 0.0:
+        for pair_in_stage in range(stage_pair_count):
+            if pair_in_stage > 0 and pair_ar1_rho > 0.0:
                 latent_pair_effect = (
                     pair_ar1_rho * latent_pair_effect
                     + innovation_sd * rng.gauss(0.0, 1.0)
@@ -212,8 +212,11 @@ def run_calibration(
     """Run seeded experiments and summarize sequential promotion decisions."""
     if experiments <= 0:
         raise ValueError("experiments must be positive")
-    if pairs < PROMOTION_STAGES[-1] // 2:
-        raise ValueError(f"pairs must cover MAX_GAMES={PROMOTION_STAGES[-1]}")
+    if pairs != PROMOTION_STAGES[-1] // 2:
+        raise ValueError(
+            f"calibration must use exactly {PROMOTION_STAGES[-1] // 2} pairs "
+            f"for MAX_GAMES={PROMOTION_STAGES[-1]}"
+        )
     if bootstrap_replicates < 20:
         raise ValueError("bootstrap_replicates must be at least 20 for calibration")
 
