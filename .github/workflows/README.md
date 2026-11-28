@@ -24,7 +24,8 @@ Não usar resultados de workflows diagnósticos ou experimentais como se fossem 
 
 | Workflow | Objetivo | Trigger | Tipo | Autoridade / gate | Quem deve chamar |
 |---|---|---|---|---|---|
-| `test_suite.yml` | Testes funcionais, regressões e contratos Python/C++ | PR, push de branches não-`main`, manual | CI automático | Required/general correctness | Toda alteração de código |
+| `test_suite.yml` | Testes funcionais, regressões e contratos Python/C++, incluindo comparação diferencial inicial Lean→Python | PR, push de branches não-`main`, manual | CI automático | Required/general correctness; compila o oracle Lean antes dos testes | Toda alteração de código |
+| `lean_specs.yml` | Compila o modelo Lean, verifica as provas, executa `leanchecker` e audita axiomas | PR/push-`main` quando mudam specs/configuração Lean, manual | Verificação formal automática | Validade interna da especificação Lean; não prova por si só a conformidade Python/C++ | Alterações em `specs/**`, `lakefile.toml` ou `lean-toolchain` |
 | `deploy_web.yml` | Deploy automatizado do cliente Web para o GitHub Pages | Push em `main` (`deploy/web/**`) ou manual | Deploy | Publicação estática de frontend | CI automático e manual |
 | `deploy_wiki.yml` | Sincronização e publicação da documentação no GitHub Wiki | Push em `main` (`wiki/**`) ou manual | Deploy | Publicação de documentação Wiki | CI automático e manual |
 | `ares_sprt.yml` | Teste sequencial de razão de verosimilhança (SPRT) para validação estatística de IA estilo Stockfish | Manual / workflow_dispatch | Gate experimental | Evidência de força estatística (LLR) | Pesquisa e promoção de IA |
@@ -43,7 +44,7 @@ Não usar resultados de workflows diagnósticos ou experimentais como se fossem 
 
 ## O que é automático
 
-`test_suite.yml`, `ai_quality_gate.yml`, `lite_windows_acceptance.yml` e `codeql.yml` podem iniciar automaticamente porque verificam contratos ou segurança de forma repetível.
+`test_suite.yml`, `lean_specs.yml`, `ai_quality_gate.yml`, `lite_windows_acceptance.yml` e `codeql.yml` podem iniciar automaticamente porque verificam contratos ou segurança de forma repetível. `lean_specs.yml` valida apenas o modelo formal e as respetivas provas; a equivalência com o motor real continua a exigir testes de conformidade/diferenciais.
 
 A execução semanal de CodeQL é deliberadamente mantida: é uma atividade de segurança, não uma experiência de treino/calibração.
 
@@ -54,6 +55,7 @@ Arena, calibração, baseline selection, Balance Lab, NNUE training e Auto-Balan
 ## Autoridade
 
 - **Correção funcional:** `test_suite.yml`.
+- **Validade do modelo formal Lean:** `lean_specs.yml`; não substitui os testes de conformidade das implementações.
 - **Promoção strength-sensitive de Ares:** `ai_quality_gate.yml`.
 - **Segurança:** `codeql.yml`.
 - **Aceitação de produto Lite em Windows:** `lite_windows_acceptance.yml`.

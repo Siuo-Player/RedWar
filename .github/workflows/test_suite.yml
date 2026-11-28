@@ -21,9 +21,18 @@ jobs:
     timeout-minutes: 10
     env:
       PYTHONHASHSEED: '0'
+      REDWAR_REQUIRE_LEAN_ORACLE: '1'
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Build Lean formal model and runtime oracle
+        uses: leanprover/lean-action@v1
+        with:
+          build: true
+
+      - name: Verify Lean runtime oracle executable
+        run: test -x .lake/build/bin/redwar-oracle
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v7
