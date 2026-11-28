@@ -1,7 +1,7 @@
 name = "redwar"
 version = "0.1.0"
-defaultTargets = ["RedWar"]
+defaultTargets = ["RedWarInvariants"]
 
 [[lean_lib]]
-name = "RedWar"
+name = "RedWarInvariants"
 srcDir = "specs"
