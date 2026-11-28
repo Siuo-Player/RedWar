@@ -128,6 +128,31 @@ def challenger_probability(delta_elo: float) -> float:
     return 1.0 / (1.0 + 10.0 ** (-delta_elo / 400.0))
 
 
+def _generate_pair_logit_effects(
+    rng: random.Random,
+    stage_pair_counts: tuple[int, ...],
+    pair_logit_sd: float,
+    pair_ar1_rho: float,
+) -> tuple[float, ...]:
+    """Generate a shared latent logit effect per pair, resetting at each stage."""
+    if pair_logit_sd == 0.0:
+        return tuple(0.0 for _ in range(sum(stage_pair_counts)))
+
+    innovation_sd = pair_logit_sd * sqrt(1.0 - pair_ar1_rho**2)
+    effects: list[float] = []
+    for stage_pair_count in stage_pair_counts:
+        # A fresh stationary marginal at the start of each process stage.
+        latent = rng.gauss(0.0, pair_logit_sd)
+        for pair_in_stage in range(stage_pair_count):
+            if pair_in_stage > 0 and pair_ar1_rho > 0.0:
+                latent = (
+                    pair_ar1_rho * latent
+                    + innovation_sd * rng.gauss(0.0, 1.0)
+                )
+            effects.append(latent)
+    return tuple(effects)
+
+
 def simulate_paired_games(
     delta_elo: float,
     *,
@@ -157,45 +182,33 @@ def simulate_paired_games(
     rng = random.Random(seed)
     baseline_log_odds = delta_elo * log(10.0) / 400.0
     colour_log_odds = challenger_white_advantage_elo * log(10.0) / 400.0
-    innovation_sd = pair_logit_sd * sqrt(1.0 - pair_ar1_rho**2)
+    pair_logit_effects = _generate_pair_logit_effects(
+        rng, stage_counts, pair_logit_sd, pair_ar1_rho
+    )
 
     games: list[PairedGame] = []
-    pair_index = 0
-    for stage_pair_count in stage_counts:
-        # Start each new process stage with a draw from the stationary marginal.
-        latent_pair_effect = (
-            rng.gauss(0.0, pair_logit_sd) if pair_logit_sd > 0.0 else 0.0
-        )
-        for pair_in_stage in range(stage_pair_count):
-            if pair_in_stage > 0 and pair_ar1_rho > 0.0:
-                latent_pair_effect = (
-                    pair_ar1_rho * latent_pair_effect
-                    + innovation_sd * rng.gauss(0.0, 1.0)
+    for pair_index, latent_pair_effect in enumerate(pair_logit_effects):
+        pair_id = f"calibration-{pair_index:03d}"
+        opening_seed = 1_000_000 + pair_index
+        for member, colour in enumerate(("white", "black")):
+            colour_sign = 1.0 if colour == "white" else -1.0
+            log_odds = (
+                baseline_log_odds
+                + latent_pair_effect
+                + colour_sign * colour_log_odds
+            )
+            probability = _logistic(log_odds)
+            outcome = "challenger" if rng.random() < probability else "baseline"
+            games.append(
+                PairedGame(
+                    pair_id=pair_id,
+                    opening_seed=opening_seed,
+                    challenger_colour=colour,
+                    outcome=outcome,
+                    game_index=pair_index * 2 + member,
                 )
-
-            pair_id = f"calibration-{pair_index:03d}"
-            opening_seed = 1_000_000 + pair_index
-            for member, colour in enumerate(("white", "black")):
-                colour_sign = 1.0 if colour == "white" else -1.0
-                log_odds = (
-                    baseline_log_odds
-                    + latent_pair_effect
-                    + colour_sign * colour_log_odds
-                )
-                probability = _logistic(log_odds)
-                outcome = "challenger" if rng.random() < probability else "baseline"
-                games.append(
-                    PairedGame(
-                        pair_id=pair_id,
-                        opening_seed=opening_seed,
-                        challenger_colour=colour,
-                        outcome=outcome,
-                        game_index=pair_index * 2 + member,
-                    )
-                )
-            pair_index += 1
+            )
     return games
-
 
 def run_calibration(
     delta_elo: float,
