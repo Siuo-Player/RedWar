@@ -25,10 +25,8 @@ if str(ROOT) not in sys.path:
 
 from ai.bot import CppEngineBot
 from tools.analytics.arena_lifecycle_diagnostic import (
-    DEFAULT_SEEDS,
     _action_trace_sha256,
     compare_modes,
-    parse_seeds,
     summarize,
 )
 from tools.analytics.arena_lifecycle_tt_isolation_diagnostic import (
@@ -39,6 +37,7 @@ from tools.analytics.arena_tournament import (
     run_headless_match,
     select_opening_seed,
 )
+from tools.analytics.opening_book import PROMOTION_OPENING_SEEDS
 
 LIFECYCLE_MODES = (
     "fresh_per_game",
@@ -46,6 +45,22 @@ LIFECYCLE_MODES = (
     "persistent_per_stage",
     "persistent_entire_run",
 )
+DEFAULT_OPENING_SEEDS = tuple(PROMOTION_OPENING_SEEDS)
+
+
+def parse_opening_seeds(raw: str) -> tuple[int, ...]:
+    """Parse any non-empty, unique, non-negative opening seed schedule."""
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("opening seeds must be a non-empty comma-separated list")
+    try:
+        seeds = tuple(int(token.strip()) for token in raw.split(","))
+    except ValueError as exc:
+        raise ValueError("opening seeds must contain only integers") from exc
+    if not seeds:
+        raise ValueError("at least one opening seed is required")
+    if len(set(seeds)) != len(seeds) or any(seed < 0 for seed in seeds):
+        raise ValueError("opening seeds must be unique non-negative integers")
+    return seeds
 
 
 def parse_stage_sizes(raw: str, games: int) -> tuple[int, ...]:
@@ -373,7 +388,7 @@ def main() -> int:
     parser.add_argument("--nodes", type=int, required=True)
     parser.add_argument("--games", type=int, default=32)
     parser.add_argument("--stage-sizes", default="8,8,8,8")
-    parser.add_argument("--opening-seeds", default=",".join(str(seed) for seed in DEFAULT_SEEDS))
+    parser.add_argument("--opening-seeds", default=",".join(str(seed) for seed in DEFAULT_OPENING_SEEDS))
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
@@ -384,7 +399,7 @@ def main() -> int:
         raise SystemExit("games must be a positive even integer")
     try:
         stage_sizes = parse_stage_sizes(args.stage_sizes, args.games)
-        opening_seeds = parse_seeds(args.opening_seeds)
+        opening_seeds = parse_opening_seeds(args.opening_seeds)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
 
