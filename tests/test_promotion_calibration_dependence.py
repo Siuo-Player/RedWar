@@ -154,3 +154,37 @@ def test_ar1_pair_effects_have_positive_lag_one_dependence_within_stage():
     observed_rho = covariance / (variance_left * variance_right) ** 0.5
 
     assert observed_rho > 0.60
+
+
+def test_simulation_and_bootstrap_use_separate_deterministic_seed_streams(monkeypatch):
+    from types import SimpleNamespace
+    import tools.analytics.promotion_calibration as calibration
+
+    simulation_seeds = []
+    bootstrap_seeds = []
+
+    def fake_simulate(*args, **kwargs):
+        simulation_seeds.append(kwargs["seed"])
+        return []
+
+    def fake_evaluate(games, *, bootstrap_replicates, bootstrap_seed):
+        bootstrap_seeds.append(bootstrap_seed)
+        return SimpleNamespace(decision="continue", games=512)
+
+    monkeypatch.setattr(calibration, "simulate_paired_games", fake_simulate)
+    monkeypatch.setattr(calibration, "evaluate_sequential_promotion", fake_evaluate)
+
+    result = calibration.run_calibration(
+        0.0,
+        experiments=3,
+        pairs=256,
+        bootstrap_replicates=20,
+        seed=211,
+    )
+
+    assert simulation_seeds == [211, 213, 215]
+    assert bootstrap_seeds == [212, 214, 216]
+    assert result.seed == 211
+    assert calibration.result_to_dict(result)["seed_policy"] == (
+        "simulation=base+2*i; bootstrap=base+2*i+1"
+    )
