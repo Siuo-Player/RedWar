@@ -84,6 +84,12 @@ For each synthetic cell, the harness reports:
 
 The confidence bound describes Monte-Carlo uncertainty across independent synthetic experiments. It is not the same as the bootstrap interval inside one promotion decision.
 
+The production promotion gate currently uses **2,000 paired-bootstrap replicates
+per sequential look**. The calibration harness defaults to 250 for quick screening
+runs, and records `matches_production_bootstrap_budget=false` for those results.
+A final calibration intended to reproduce the production decision procedure must
+explicitly use `--bootstrap-replicates 2000`.
+
 For example, zero false accepts in 40 calibration experiments still has a one-sided 95% upper bound above 5%. A small test suite can provide a quick regression check, but cannot establish a 5% type-I error rate.
 
 ## Example scenarios
