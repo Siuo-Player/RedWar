@@ -2,9 +2,9 @@
 
 ## Scope
 
-\`tools/analytics/promotion_calibration.py\` is a synthetic calibration harness for the binary promotion gate. It does not measure live Ares strength, and none of its synthetic results are promotion evidence.
+`tools/analytics/promotion_calibration.py` is a synthetic calibration harness for the binary promotion gate. It does not measure live Ares strength, and none of its synthetic results are promotion evidence.
 
-The production estimator in \`strength_statistics.py\` is unchanged. This work adds stress scenarios so we can test the existing paired bootstrap against dependence patterns that its current independent-pair resampling assumption does not represent.
+The production estimator in `strength_statistics.py` is unchanged. This work adds stress scenarios so we can test the existing paired bootstrap against dependence patterns that its current independent-pair resampling assumption does not represent.
 
 ## Outcome model
 
@@ -86,15 +86,15 @@ For example, zero false accepts in 40 calibration experiments still has a one-si
 
 IID baseline:
 
-\`\`\`bash
+```bash
 python tools/analytics/promotion_calibration.py \
   --deltas 0 50 100 200 \
   --experiments 100 --bootstrap-replicates 250 --seed 23
-\`\`\`
+```
 
 Pair and serial dependence stress:
 
-\`\`\`bash
+```bash
 python tools/analytics/promotion_calibration.py \
   --deltas -50 0 50 100 \
   --experiments 100 --bootstrap-replicates 250 \
@@ -102,7 +102,7 @@ python tools/analytics/promotion_calibration.py \
   --challenger-white-advantage-elo 25 \
   --stage-pair-counts 48 48 64 96 \
   --seed 29 --output promotion-dependence-stress.json
-\`\`\`
+```
 
 These values are illustrative stress parameters, not estimated RedWar engine parameters. A serious calibration campaign must predeclare a grid wide enough to span plausible dependence levels and enough independent experiments to make the upper confidence bound informative.
 
