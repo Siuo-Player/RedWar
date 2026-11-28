@@ -112,13 +112,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p data/arena/lifecycle
-          python tools/analytics/arena_lifecycle_matrix_diagnostic.py \\
-            --challenger-engine "$GITHUB_WORKSPACE/ai/cpp_engine/engine" \\
-            --baseline-engine "$GITHUB_WORKSPACE/ai/cpp_engine/engine" \\
-            --nodes "${{ inputs.nodes }}" \\
-            --games "${{ inputs.games }}" \\
-            --stage-sizes "${{ inputs.stage_sizes }}" \\
-            --seed "${{ inputs.matrix_seed }}" \\
+          python tools/analytics/arena_lifecycle_matrix_diagnostic.py \
+            --challenger-engine "$GITHUB_WORKSPACE/ai/cpp_engine/engine" \
+            --baseline-engine "$GITHUB_WORKSPACE/ai/cpp_engine/engine" \
+            --nodes "${{ inputs.nodes }}" \
+            --games "${{ inputs.games }}" \
+            --stage-sizes "${{ inputs.stage_sizes }}" \
+            --seed "${{ inputs.matrix_seed }}" \
             --output data/arena/lifecycle/lifecycle-matrix-${{ github.run_id }}.json
 
       - name: Validate factorial lifecycle matrix artifact
