@@ -6,9 +6,13 @@ import re
 
 
 def test_web_hero_rules_parity_with_engine_config():
-    """Verify that deploy/web/app.js HERO_RULES matches engine/heroes_config.json for all 30 heroes."""
+    """Verify Web rules match the engine config and the approved dynamic roster."""
     json_path = Path("engine/heroes_config.json")
     heroes_cfg = json.loads(json_path.read_text(encoding="utf-8"))
+    roster_manifest = json.loads(
+        Path("tests/contracts/approved_hero_roster.json").read_text(encoding="utf-8")
+    )
+    approved_ids = {entry["id"] for entry in roster_manifest["entries"]}
 
     app_js_path = Path("deploy/web/app.js")
     app_js = app_js_path.read_text(encoding="utf-8")
@@ -25,7 +29,7 @@ def test_web_hero_rules_parity_with_engine_config():
     assert start != -1 and end != -1, "HERO_RULES block not found in deploy/web/app.js"
     rules_block = app_js[start:end+2]
 
-    assert len(heroes_cfg) == 30, f"Expected 30 heroes in config, found {len(heroes_cfg)}"
+    assert set(heroes_cfg) == approved_ids, "engine roster differs from the approved roster manifest"
 
     for hero_name, info in heroes_cfg.items():
         expected_cost = info["cost"]

@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 from http.server import ThreadingHTTPServer
 import json
+from pathlib import Path
 import threading
 import time
 from typing import Any, Generator
@@ -444,13 +445,18 @@ def test_playwright_dual_player_web_multiplayer(web_and_ws_servers, chromium_bro
 
 
 def test_playwright_hero_academy_catalogue_and_support_spells(web_and_ws_servers, chromium_browser):
-    """Load all 30 lessons in Chromium and solve legal ally/overlapping-destination spells."""
+    """Load every approved Academy lesson and solve legal ally/overlapping-destination spells."""
     page = chromium_browser.new_page()
     browser_errors = attach_browser_error_capture(page)
+    expected_lesson_count = len(
+        json.loads(
+            Path("tests/contracts/approved_hero_roster.json").read_text(encoding="utf-8")
+        )["entries"]
+    )
 
     page.goto(web_and_ws_servers["http_url"], wait_until="domcontentloaded")
     page.wait_for_function(
-        "() => document.querySelectorAll('#heroSelect option').length === 30",
+        f"() => document.querySelectorAll('#heroSelect option').length === {expected_lesson_count}",
         timeout=10000,
     )
 
@@ -458,9 +464,13 @@ def test_playwright_hero_academy_catalogue_and_support_spells(web_and_ws_servers
     assert page.evaluate("isAcademyMode") is False
     options = page.locator("#heroSelect option")
     labels = [option.text_content() for option in options.all()]
-    assert any("Bone" in label and "não draftável" in label for label in labels)
-    assert any("Ghoul" in label and "não draftável" in label for label in labels)
-    assert any("StoneWall" in label and "não draftável" in label for label in labels)
+    non_draftable_ids = {
+        entry["id"] for entry in json.loads(
+            Path("tests/contracts/approved_hero_roster.json").read_text(encoding="utf-8")
+        )["entries"] if not entry["draftable"]
+    }
+    for unit_id in non_draftable_ids:
+        assert any(unit_id in label and "não draftável" in label for label in labels)
 
     page.click("#tabAcademy")
     assert page.evaluate("isAcademyMode") is True

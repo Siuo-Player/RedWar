@@ -147,6 +147,12 @@ Não usar reruns como prova de correção. Registar causa, frequência, duraçã
 ### Mutation e fuzzing
 Aplicar mutation testing seletivamente a transições, legalidade, terminal, protocolos, autenticação e rollback. Fuzzing começa por RWEN, parsers, configuração, replay, payloads HTTP/WS e adaptadores. Cada crash reproduzível passa a fixture/regressão reduzida.
 
+## Contrato de roster e mudanças intencionais
+
+`tests/contracts/approved_hero_roster.json` é um manifesto de contrato independente para a identidade, draftability e categoria de cada entrada aprovada no roster. Não duplica custos, geometrias, passivas ou parâmetros de combate: esses dados continuam a pertencer a `engine/heroes_config.json`.
+
+A suite verifica a igualdade entre manifesto, configuração, catálogo da Academy e carregamento Python. O número de entradas não é fixo. Adições, remoções ou reclassificações devem atualizar intencionalmente o manifesto (incrementando `roster_version`), a configuração e os consumidores no mesmo conjunto de alterações. Isto permite alterar o roster sem enfraquecer a proteção contra drift acidental.
+
 ## 7. Gates de CI
 
 O [routing de workflows](../.github/workflows/README.md) é autoritativo:
