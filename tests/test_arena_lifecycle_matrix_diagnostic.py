@@ -56,6 +56,17 @@ def _install_fake_engine(monkeypatch):
     return events, clear_calls
 
 
+def test_opening_seed_parser_accepts_historical_and_full_promotion_banks():
+    assert diagnostic.parse_opening_seeds("101,211") == (101, 211)
+    assert diagnostic.parse_opening_seeds("1,2,3") == (1, 2, 3)
+    assert len(diagnostic.DEFAULT_OPENING_SEEDS) == 256
+    assert len(set(diagnostic.DEFAULT_OPENING_SEEDS)) == 256
+
+    for raw in ("", "1,1", "-1,2", "1,x"):
+        with pytest.raises(ValueError):
+            diagnostic.parse_opening_seeds(raw)
+
+
 def test_parse_stage_sizes_requires_complete_even_pair_batches():
     assert diagnostic.parse_stage_sizes("2,4,6", 12) == (2, 4, 6)
 
