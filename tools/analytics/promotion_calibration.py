@@ -278,8 +278,12 @@ def run_calibration_grid(
     pairs: int = 256,
     bootstrap_replicates: int = 250,
     seed: int = 0,
+    pair_logit_sd: float = 0.0,
+    pair_ar1_rho: float = 0.0,
+    challenger_white_advantage_elo: float = 0.0,
+    stage_pair_counts: tuple[int, ...] | None = None,
 ) -> tuple[CalibrationResult, ...]:
-    """Evaluate a fixed synthetic strength grid suitable for a holdout report."""
+    """Evaluate a fixed synthetic strength grid under one dependence scenario."""
     return tuple(
         run_calibration(
             delta,
@@ -287,6 +291,10 @@ def run_calibration_grid(
             pairs=pairs,
             bootstrap_replicates=bootstrap_replicates,
             seed=seed + index * 100_000,
+            pair_logit_sd=pair_logit_sd,
+            pair_ar1_rho=pair_ar1_rho,
+            challenger_white_advantage_elo=challenger_white_advantage_elo,
+            stage_pair_counts=stage_pair_counts,
         )
         for index, delta in enumerate(deltas_elo)
     )
@@ -294,7 +302,9 @@ def run_calibration_grid(
 
 def result_to_dict(result: CalibrationResult) -> dict[str, object]:
     """Serialize a calibration result without exposing non-finite JSON numbers."""
-    mean_stopping_games: float | None = result.mean_stopping_games if isfinite(result.mean_stopping_games) else None
+    mean_stopping_games: float | None = (
+        result.mean_stopping_games if isfinite(result.mean_stopping_games) else None
+    )
     return {
         "delta_elo": result.delta_elo,
         "experiments": result.experiments,
@@ -303,9 +313,14 @@ def result_to_dict(result: CalibrationResult) -> dict[str, object]:
         "reject_count": result.reject_count,
         "continue_count": result.continue_count,
         "accept_rate": result.accept_rate,
+        "accept_rate_upper_95": result.accept_rate_upper_95,
         "reject_rate": result.reject_rate,
         "mean_stopping_games": mean_stopping_games,
         "stopping_games": {str(stage): count for stage, count in result.stopping_games},
+        "pair_logit_sd": result.pair_logit_sd,
+        "pair_ar1_rho": result.pair_ar1_rho,
+        "challenger_white_advantage_elo": result.challenger_white_advantage_elo,
+        "stage_pair_counts": list(result.stage_pair_counts),
     }
 
 
