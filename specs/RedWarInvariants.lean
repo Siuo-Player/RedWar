@@ -1,30 +1,39 @@
-/-
-  RedWar Formal Specifications & Invariants (Lean 4)
-  Proves and specifies the core structural invariants of RedWar:
-  1. Strict Turn Enforcement
-  2. No Friendly Fire / No Self-Capture
-  3. Two-Hit Stun Lethality
-  4. Draft Budget Conservation
+/-!
+# RedWar formal domain specification
+
+These declarations model selected game rules independently of the Python/C++
+implementations. A theorem here proves a property of this Lean model only.
+Cross-implementation conformance is a separate obligation, handled initially
+through differential/property-based tests and, later, explicit refinement work.
 -/
 
 namespace RedWar
 
 inductive Team where
-  | White : Team
-  | Black : Team
+  | White
+  | Black
   deriving DecidableEq, Repr
 
 def Team.opponent : Team → Team
-  | White => Black
-  | Black => White
+  | .White => .Black
+  | .Black => .White
 
-theorem opponent_involutive (t : Team) : t.opponent.opponent = t := by
-  cases t <;> rfl
+theorem opponent_involutive (team : Team) :
+    team.opponent.opponent = team := by
+  cases team <;> rfl
 
-structure Position where
-  row : Fin 8
-  col : Fin 8
-  deriving DecidableEq, Repr
+/-- A board position is parameterized by its dimensions rather than fixed at 8x8. -/
+abbrev Position (rows cols : Nat) := Fin rows × Fin cols
+
+theorem position_row_in_bounds {rows cols : Nat}
+    (position : Position rows cols) :
+    position.1.val < rows :=
+  position.1.isLt
+
+theorem position_column_in_bounds {rows cols : Nat}
+    (position : Position rows cols) :
+    position.2.val < cols :=
+  position.2.isLt
 
 structure Piece where
   name : String
@@ -33,55 +42,133 @@ structure Piece where
   stunTimer : Nat
   deriving DecidableEq, Repr
 
-def Board := Position → Option Piece
+abbrev Board (rows cols : Nat) := Position rows cols → Option Piece
 
-structure GameState where
-  board : Board
+structure GameState (rows cols : Nat) where
+  board : Board rows cols
   activeTeam : Team
   turnCounter : Nat
-  turnsWithoutCapture : Nat
 
-/-- Invariant 1: Friendly Fire and Self-Capture are mathematically impossible.
-    A destination square containing an allied piece is never in the legal target set. -/
-def isAllied (p1 p2 : Piece) : Bool :=
-  p1.team == p2.team
+/-- The active team is the only team allowed to submit an action. -/
+def mayAct (activeTeam actorTeam : Team) : Bool :=
+  decide (activeTeam = actorTeam)
 
-def isLegalTarget (actor : Piece) (targetPiece : Option Piece) : Bool :=
-  match targetPiece with
-  | none => true -- Free square for movement
-  | some tgt => tgt.team ≠ actor.team -- Opponent only for attacks
+theorem action_requires_active_team
+    (activeTeam actorTeam : Team)
+    (h : mayAct activeTeam actorTeam = true) :
+    activeTeam = actorTeam := by
+  unfold mayAct at h
+  exact of_decide_eq_true h
 
-theorem no_friendly_target (actor : Piece) (target : Piece) (h_ally : actor.team = target.team) :
+theorem inactive_team_cannot_act
+    (activeTeam actorTeam : Team)
+    (h : activeTeam ≠ actorTeam) :
+    mayAct activeTeam actorTeam = false := by
+  simp [mayAct, h]
+
+/-- A target is attackable only when it is empty or belongs to the opposing team.
+    Whether an empty square is a valid movement destination is a separate rule. -/
+def isLegalTarget (actor : Piece) (target : Option Piece) : Bool :=
+  match target with
+  | none => true
+  | some targetPiece => decide (targetPiece.team ≠ actor.team)
+
+theorem no_friendly_target
+    (actor target : Piece)
+    (h_ally : actor.team = target.team) :
     isLegalTarget actor (some target) = false := by
-  dsimp [isLegalTarget]
-  simp [h_ally]
+  have h_same : target.team = actor.team := h_ally.symm
+  simp [isLegalTarget, h_same]
 
-/-- Invariant 2: Two-Hit Stun Lethality.
-    If a piece with stunTimer > 0 is attacked, it is eliminated from the board. -/
+/-- A unit with a positive stun timer cannot act. -/
+def canAct (stunTimer : Nat) : Bool :=
+  stunTimer == 0
+
+theorem stunned_piece_cannot_act
+    (stunTimer : Nat)
+    (h_stunned : stunTimer > 0) :
+    canAct stunTimer = false := by
+  simp [canAct, Nat.ne_of_gt h_stunned]
+
+/-- The second hit against an already stunned defender eliminates it. -/
 inductive AttackResult where
-  | Stunned (newStun : Nat) : AttackResult
-  | Eliminated : AttackResult
+  | Stunned
+  | Eliminated
   deriving DecidableEq, Repr
 
 def resolveAttackOnDefender (defender : Piece) : AttackResult :=
   if defender.stunTimer > 0 then
-    AttackResult.Eliminated
+    .Eliminated
   else
-    AttackResult.Stunned 2
+    .Stunned
 
-theorem stunned_target_eliminated (p : Piece) (h : p.stunTimer > 0) :
-    resolveAttackOnDefender p = AttackResult.Eliminated := by
-  dsimp [resolveAttackOnDefender]
-  simp [h]
+theorem second_stun_eliminates
+    (defender : Piece)
+    (h_stunned : defender.stunTimer > 0) :
+    resolveAttackOnDefender defender = .Eliminated := by
+  simp [resolveAttackOnDefender, h_stunned]
 
-/-- Invariant 3: Draft Budget Conservation.
-    Sum of costs in a valid draft must not exceed the budget ceiling (200 pts). -/
-def BudgetCeiling8x8 : Nat := 200
+/-- Draft validity is parameterized: the budget belongs to the game mode/configuration. -/
+def isValidDraft (budget : Nat) (costs : List Nat) : Prop :=
+  costs.sum ≤ budget
 
-def isValidDraft (costs : List Nat) : Prop :=
-  costs.sum ≤ BudgetCeiling8x8
+theorem valid_draft_respects_budget
+    (budget : Nat)
+    (costs : List Nat)
+    (h_valid : isValidDraft budget costs) :
+    costs.sum ≤ budget :=
+  h_valid
 
-theorem draft_within_budget (costs : List Nat) (h : isValidDraft costs) :
-    costs.sum ≤ 200 := h
+theorem valid_draft_remains_valid_with_larger_budget
+    (budget largerBudget : Nat)
+    (costs : List Nat)
+    (h_budget : budget ≤ largerBudget)
+    (h_valid : isValidDraft budget costs) :
+    isValidDraft largerBudget costs := by
+  unfold isValidDraft at *
+  exact Nat.le_trans h_valid h_budget
+
+/-- A single valid game has a winner and a loser; it has no draw result. -/
+inductive GameResult where
+  | Win
+  | Loss
+  deriving DecidableEq, Repr
+
+/-- A paired comparison consists of two games with colors swapped. -/
+inductive PairResult where
+  | Victory
+  | Draw
+  | Defeat
+  deriving DecidableEq, Repr
+
+/-- One win and one loss across the color-swapped pair is a paired draw. -/
+def classifyPair (firstGame secondGame : GameResult) : PairResult :=
+  match firstGame, secondGame with
+  | .Win, .Win => .Victory
+  | .Loss, .Loss => .Defeat
+  | _, _ => .Draw
+
+theorem paired_result_is_order_independent
+    (firstGame secondGame : GameResult) :
+    classifyPair firstGame secondGame =
+      classifyPair secondGame firstGame := by
+  cases firstGame <;> cases secondGame <;> rfl
+
+theorem paired_draw_iff_split_result
+    (firstGame secondGame : GameResult) :
+    classifyPair firstGame secondGame = .Draw ↔ firstGame ≠ secondGame := by
+  cases firstGame <;> cases secondGame <;> rfl
+
+theorem paired_victory_iff_two_wins
+    (firstGame secondGame : GameResult) :
+    classifyPair firstGame secondGame = .Victory ↔
+      firstGame = .Win ∧ secondGame = .Win := by
+  cases firstGame <;> cases secondGame <;> rfl
+
+theorem paired_defeat_iff_two_losses
+    (firstGame secondGame : GameResult) :
+    classifyPair firstGame secondGame = .Defeat ↔
+      firstGame = .Loss ∧ secondGame = .Loss := by
+  cases firstGame <;> cases secondGame <;> rfl
 
 end RedWar
