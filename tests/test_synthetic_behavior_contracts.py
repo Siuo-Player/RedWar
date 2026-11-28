@@ -22,7 +22,12 @@ def _effects(rows: int = 8, cols: int = 8):
     return [[None for _ in range(cols)] for _ in range(rows)]
 
 
-def _piece(monkeypatch, behavior: dict, team: str = "brancas"):
+def _piece(
+    monkeypatch,
+    behavior: dict,
+    team: str = "brancas",
+    spells: list[str] | None = None,
+):
     """Build a throwaway hero using the production data-driven factory path."""
     monkeypatch.setitem(
         HERO_DEFS,
@@ -31,6 +36,7 @@ def _piece(monkeypatch, behavior: dict, team: str = "brancas"):
             "cost": 1,
             "acronym": "SP",
             "draftable": False,
+            "spells": list(spells or []),
             "behavior": behavior,
         },
     )
@@ -231,7 +237,6 @@ def test_attack_geometry_declared_as_spell_does_not_leak_into_normal_attacks(
     piece = _piece(
         monkeypatch,
         {
-            "spells": [spell_name],
             "attack": {
                 "type": "orthogonal",
                 "max_steps": 2,
@@ -239,6 +244,7 @@ def test_attack_geometry_declared_as_spell_does_not_leak_into_normal_attacks(
                 "spell_name": spell_name,
             },
         },
+        spells=[spell_name],
     )
     board = _board()
     board[4][4] = piece
