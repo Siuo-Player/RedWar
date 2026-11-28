@@ -204,8 +204,12 @@ def run_calibration(
     pairs: int = 256,
     bootstrap_replicates: int = 250,
     seed: int = 0,
+    pair_logit_sd: float = 0.0,
+    pair_ar1_rho: float = 0.0,
+    challenger_white_advantage_elo: float = 0.0,
+    stage_pair_counts: tuple[int, ...] | None = None,
 ) -> CalibrationResult:
-    """Run deterministic seeded experiments and summarize sequential decisions."""
+    """Run seeded experiments and summarize sequential promotion decisions."""
     if experiments <= 0:
         raise ValueError("experiments must be positive")
     if pairs < PROMOTION_STAGES[-1] // 2:
@@ -213,18 +217,24 @@ def run_calibration(
     if bootstrap_replicates < 20:
         raise ValueError("bootstrap_replicates must be at least 20 for calibration")
 
+    normalised_stages = _normalise_stage_pair_counts(pairs, stage_pair_counts)
     decisions = []
     for experiment_index in range(experiments):
+        experiment_seed = seed + experiment_index
         games = simulate_paired_games(
             delta_elo,
             pairs=pairs,
-            seed=seed + experiment_index,
+            seed=experiment_seed,
+            pair_logit_sd=pair_logit_sd,
+            pair_ar1_rho=pair_ar1_rho,
+            challenger_white_advantage_elo=challenger_white_advantage_elo,
+            stage_pair_counts=normalised_stages,
         )
         decisions.append(
             evaluate_sequential_promotion(
                 games,
                 bootstrap_replicates=bootstrap_replicates,
-                bootstrap_seed=seed + experiment_index,
+                bootstrap_seed=experiment_seed,
             )
         )
 
@@ -249,8 +259,15 @@ def run_calibration(
         continue_count=counts["continue"],
         accept_rate=counts["accept"] / experiments,
         reject_rate=counts["reject"] / experiments,
+        accept_rate_upper_95=binomial_upper_confidence_bound(
+            counts["accept"], experiments, confidence=0.95
+        ),
         mean_stopping_games=sum(terminal) / len(terminal) if terminal else float("nan"),
         stopping_games=tuple(sorted(stopping_counts.items())),
+        pair_logit_sd=pair_logit_sd,
+        pair_ar1_rho=pair_ar1_rho,
+        challenger_white_advantage_elo=challenger_white_advantage_elo,
+        stage_pair_counts=normalised_stages,
     )
 
 
