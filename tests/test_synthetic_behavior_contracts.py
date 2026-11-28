@@ -303,10 +303,8 @@ def test_invalid_movement_range_is_rejected_during_hero_construction(monkeypatch
             monkeypatch,
             {
                 "movement": {
-                    "type": "ray",
-                    "dirs": [[0, 1]],
-                    "max_steps": 2,
-                    "min_steps": 3,
+                    "type": "orthogonal",
+                    "max_steps": -1,
                 }
             },
         )
