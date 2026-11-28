@@ -38,5 +38,6 @@ jobs:
         with:
           build: true
           leanchecker: true
+          leanchecker-args: "RedWarInvariants"
           axiom-audit: true
           axiom-audit-root: RedWar
