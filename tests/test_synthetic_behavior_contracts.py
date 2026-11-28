@@ -314,3 +314,30 @@ def test_invalid_movement_range_is_rejected_during_hero_construction(monkeypatch
                 }
             },
         )
+
+
+def test_all_generated_synthetic_moves_stay_inside_every_rectangular_board_edge(
+    monkeypatch,
+):
+    piece = _piece(
+        monkeypatch,
+        {
+            "movement": {
+                "type": "ray",
+                "dirs": [
+                    [-1, -1], [-1, 0], [-1, 1],
+                    [0, -1],             [0, 1],
+                    [1, -1],  [1, 0],   [1, 1],
+                ],
+            }
+        },
+    )
+    board = _board(rows=6, cols=10)
+
+    for row in range(6):
+        for col in range(10):
+            moves = piece.get_valid_moves(row, col, board)
+            assert all(
+                0 <= target_row < 6 and 0 <= target_col < 10
+                for target_row, target_col in moves
+            ), f"out-of-bounds move generated from {(row, col)}: {moves}"
