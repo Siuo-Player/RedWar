@@ -39,10 +39,10 @@ The diagnostic is manual and produces **observational evidence only**. It does n
 
 Example small protocol:
 ```bash
-python tools/analytics/arena_lifecycle_matrix_diagnostic.py \\
-  --challenger-engine ai/cpp_engine/engine \\
-  --baseline-engine ai/cpp_engine/engine \\
-  --nodes 250000 --games 32 --stage-sizes 8,8,8,8 \\
+python tools/analytics/arena_lifecycle_matrix_diagnostic.py \
+  --challenger-engine ai/cpp_engine/engine \
+  --baseline-engine ai/cpp_engine/engine \
+  --nodes 250000 --games 32 --stage-sizes 8,8,8,8 \
   --seed 0 --output lifecycle-matrix.json
 ```
 
