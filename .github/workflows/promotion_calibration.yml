@@ -22,7 +22,7 @@ on:
         default: '100'
         type: string
       bootstrap_replicates:
-        description: 'Paired bootstrap replicates per sequential decision (20–10000)'
+        description: 'Paired bootstrap replicates per look (20–10000; 2000 matches the production gate)'
         required: true
         default: '250'
         type: string
