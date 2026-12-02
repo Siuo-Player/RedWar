@@ -107,6 +107,7 @@ jobs:
           [[ "$STAGE_PAIR_COUNTS" =~ ^[0-9,]+$ ]] || { echo 'stage_pair_counts must be comma-separated positive integers'; exit 1; }
           python - <<'PY'
           import math, os
+          from tools.analytics.strength_statistics import PROMOTION_STAGES
           pair_sd = float(os.environ["PAIR_LOGIT_SD"])
           rho = float(os.environ["PAIR_AR1_RHO"])
           colour = float(os.environ["CHALLENGER_WHITE_ADVANTAGE_ELO"])
@@ -119,10 +120,16 @@ jobs:
           experiments = int(os.environ["EXPERIMENTS"])
           bootstrap_replicates = int(os.environ["BOOTSTRAP_REPLICATES"])
           delta_cells = len(os.environ["DELTAS"].split())
-          work_units = experiments * bootstrap_replicates * delta_cells
-          if work_units > 1000000:
+          if delta_cells == 0:
+              raise SystemExit("at least one Elo delta cell is required")
+          sequential_looks = len(PROMOTION_STAGES)
+          bootstrap_work_units = (
+              experiments * bootstrap_replicates * delta_cells * sequential_looks
+          )
+          if bootstrap_work_units > 1000000:
               raise SystemExit(
-                  f"calibration budget too large: {work_units} bootstrap draws; "
+                  f"calibration budget too large: up to {bootstrap_work_units} bootstrap "
+                  f"replicates across {sequential_looks} sequential looks; "
                   "launcher limit is 1,000,000 (reduce experiments, replicates or delta cells)"
               )
           PY
