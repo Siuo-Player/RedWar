@@ -26,6 +26,26 @@ def test_pair_shared_logit_effect_increases_within_pair_concordance():
     assert concordant / 4096 > 0.55
 
 
+def test_zero_ar1_rho_generates_independent_pair_effects():
+    import random
+    from tools.analytics.promotion_calibration import _generate_pair_logit_effects
+
+    stage_pair_counts = (5, 3)
+    pair_logit_sd = 1.2
+    seed = 101
+    observed = _generate_pair_logit_effects(
+        random.Random(seed), stage_pair_counts, pair_logit_sd, 0.0
+    )
+
+    rng = random.Random(seed)
+    expected = tuple(
+        rng.gauss(0.0, pair_logit_sd)
+        for _ in range(sum(stage_pair_counts))
+    )
+
+    assert observed == pytest.approx(expected)
+
+
 def test_ar1_pair_effects_are_deterministic_and_reset_by_stage():
     import random
     from tools.analytics.promotion_calibration import _generate_pair_logit_effects
