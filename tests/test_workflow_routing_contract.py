@@ -30,6 +30,14 @@ def test_promotion_calibration_workflow_is_manual_and_requires_governance():
     assert "not Arena strength evidence or promotion" in workflow
 
 
+def test_promotion_calibration_budget_counts_all_sequential_looks():
+    workflow = (WORKFLOWS / "promotion_calibration.yml").read_text(encoding="utf-8")
+
+    assert "from tools.analytics.strength_statistics import PROMOTION_STAGES" in workflow
+    assert "sequential_looks = len(PROMOTION_STAGES)" in workflow
+    assert "bootstrap_replicates * delta_cells * sequential_looks" in workflow
+
+
 def test_security_schedule_remains_separate_from_experiment_schedules():
     codeql = (WORKFLOWS / "codeql.yml").read_text(encoding="utf-8")
     assert "schedule:" in codeql
