@@ -145,7 +145,7 @@ def _generate_pair_logit_effects(
         # A fresh stationary marginal at the start of each process stage.
         latent = rng.gauss(0.0, pair_logit_sd)
         for pair_in_stage in range(stage_pair_count):
-            if pair_in_stage > 0 and pair_ar1_rho > 0.0:
+            if pair_in_stage > 0:
                 latent = (
                     pair_ar1_rho * latent
                     + innovation_sd * rng.gauss(0.0, 1.0)
