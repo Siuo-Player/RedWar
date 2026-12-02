@@ -92,6 +92,20 @@ explicitly use `--bootstrap-replicates 2000`.
 
 For example, zero false accepts in 40 calibration experiments still has a one-sided 95% upper bound above 5%. A small test suite can provide a quick regression check, but cannot establish a 5% type-I error rate.
 
+## Execution budget and grid partitioning
+
+The manual `promotion_calibration.yml` launcher estimates the maximum work as:
+
+```
+experiments × bootstrap_replicates × Elo_cells × sequential_looks
+```
+
+It uses the production `PROMOTION_STAGES` count, currently four looks. This is a conservative upper bound because a simulation that reaches an early terminal decision uses fewer looks.
+
+The launcher caps one dispatch at 1,000,000 bootstrap replications across all looks. For example, 100 experiments × 2,000 replicates × 1 Elo cell × 4 looks = 800,000 units; the same settings across six cells would require up to 4,800,000 and must be split across dispatches or reduced.
+
+When splitting a grid into one-cell dispatches, predeclare non-overlapping seed blocks in the governing protocol. For a common base seed `S` and an equal `E` experiments per cell, cell index `i` (zero-based) uses base seed `S + 2 × E × i`. This matches the seed-block reservation used by `run_calibration_grid`. Each artifact records its base seed; do not reuse a block between dispatches. If cell experiment counts differ, reserve blocks cumulatively using twice the total number of preceding experiments.
+
 ## Example scenarios
 
 IID baseline:
