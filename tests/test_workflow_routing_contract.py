@@ -38,6 +38,16 @@ def test_promotion_calibration_budget_counts_all_sequential_looks():
     assert "bootstrap_replicates * delta_cells * sequential_looks" in workflow
 
 
+def test_promotion_calibration_methodology_documents_budget_and_seed_blocks():
+    methodology = (ROOT / "docs" / "PROMOTION_CALIBRATION_METHODOLOGY.md").read_text(
+        encoding="utf-8"
+    )
+
+    assert "four looks" in methodology
+    assert "S + 2 × E × i" in methodology
+    assert "do not reuse a block between dispatches" in methodology
+
+
 def test_security_schedule_remains_separate_from_experiment_schedules():
     codeql = (WORKFLOWS / "codeql.yml").read_text(encoding="utf-8")
     assert "schedule:" in codeql
